@@ -22,7 +22,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq git curl zip aria2 zstd make gcc bc libssl-dev \
-            libncurses-dev bison flex python3 device-tree-compiler
+            libncurses-dev bison flex python3 device-tree-compiler libelf-dev
 
       - name: Clone kernel source
         env:
