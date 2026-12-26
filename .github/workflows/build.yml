@@ -1,0 +1,58 @@
+name: "Build NetHunter Kernel (sapphire)"
+
+on:
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    env:
+      WORK_DIR: ${{ github.workspace }}
+      KERNEL_SRC: ${{ github.workspace }}/kernel_src
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install host deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git curl zip aria2 zstd make gcc bc libssl-dev \
+            libncurses-dev bison flex python3 device-tree-compiler
+
+      - name: Clone kernel source
+        env:
+          KERNEL_SRC: ${{ github.workspace }}/kernel_src
+        run: bash scripts/clone-source.sh
+
+      - name: Setup toolchain
+        env:
+          WORK_DIR: ${{ github.workspace }}
+          KERNEL_SRC: ${{ github.workspace }}/kernel_src
+        run: bash scripts/setup-toolchain.sh
+
+      - name: Build kernel
+        env:
+          KERNEL_SRC: ${{ github.workspace }}/kernel_src
+          WORK_DIR: ${{ github.workspace }}
+          CLANG_DIR: ${{ github.workspace }}/prebuilts/clang/host/linux-x86/clang-06092026
+        run: bash scripts/build.sh
+
+      - name: Pack zip
+        env:
+          WORK_DIR: ${{ github.workspace }}
+          KERNEL_SRC: ${{ github.workspace }}/kernel_src
+        run: bash scripts/pack-zip.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nethunter-sapphire
+          path: |
+            ${{ github.workspace }}/nethunter-sapphire-axion.zip
+            ${{ github.workspace }}/out/dist/Image
+          retention-days: 7
