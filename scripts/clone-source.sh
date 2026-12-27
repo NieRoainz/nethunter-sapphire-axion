@@ -2,8 +2,8 @@
 set -e
 : "${KERNEL_SRC:=$WORK_DIR/kernel_src}"
 mkdir -p "$KERNEL_SRC"
-SEIRAN_REPO="${SEIRAN_REPO:-https://github.com/ozturkmutlu65/kernel_xiaomi_sapphire}"
-SEIRAN_BRANCH="${SEIRAN_BRANCH:-lineage-23.2}"
+SEIRAN_REPO="${SEIRAN_REPO:-https://github.com/The-Angel-Place-Sapphire/kernel_xiaomi_sapphire}"
+SEIRAN_BRANCH="${SEIRAN_BRANCH:-lineage-23.2-7.3}"
 echo "[INFO] Cloning $SEIRAN_REPO@$SEIRAN_BRANCH ..."
 for attempt in 1 2 3; do
   git clone --recursive --branch "$SEIRAN_BRANCH" "$SEIRAN_REPO" "$KERNEL_SRC" --depth=1 && break

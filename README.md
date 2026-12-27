@@ -10,7 +10,7 @@ GitHub Actions workflow to build a custom **msm-5.15** kernel for **Redmi Note 1
 
 ## Base kernel source
 
-- `ozturkmutlu65/kernel_xiaomi_sapphire` @ `lineage-23.2` (msm-5.15, CLO-based, matches AxionAOSP/LineageOS 23.2).
+- `The-Angel-Place-Sapphire/kernel_xiaomi_sapphire` @ `lineage-23.2-7.3` (msm-5.15, CLO-based, matches AxionAOSP/LineageOS 23.2).
 
 ## Notes
 
