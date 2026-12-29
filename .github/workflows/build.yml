@@ -29,6 +29,12 @@ jobs:
           KERNEL_SRC: ${{ github.workspace }}/kernel_src
         run: bash scripts/clone-source.sh
 
+      - name: Apply NetHunter patches
+        env:
+          KERNEL_SRC: ${{ github.workspace }}/kernel_src
+          WORK_DIR: ${{ github.workspace }}
+        run: bash scripts/apply-nethunter-patches.sh
+
       - name: Setup toolchain
         env:
           WORK_DIR: ${{ github.workspace }}

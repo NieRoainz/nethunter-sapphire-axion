@@ -34,42 +34,29 @@ MAKE_FLAGS+=(LOCALVERSION="")
 mkdir -p "${OUT_DIR}/dist"
 cd "$KERNEL_SRC"
 LOG="/tmp/build_sapphire.log"
-echo "[INFO] Building defconfig: vendor/sapphire_defconfig"
-make "${MAKE_FLAGS[@]}" vendor/sapphire_defconfig
-# Enable NetHunter-relevant options
-./scripts/config --file "${OUT_DIR}/dist/.config" \
-  --enable CONFIG_HID \
-  --enable CONFIG_USB_GADGET \
-  --enable CONFIG_USB_CONFIGFS \
-  --enable CONFIG_USB_CONFIGFS_F_HID \
-  --enable CONFIG_NETFILTER \
-  --enable CONFIG_NETFILTER_ADVANCED \
-  --enable CONFIG_IP_NF_IPTABLES \
-  --enable CONFIG_IP6_NF_IPTABLES \
-  --enable CONFIG_BRIDGE_NETFILTER \
-  --enable CONFIG_NF_TABLES \
-  --enable CONFIG_WIRELESS \
-  --enable CONFIG_CFG80211 \
-  --enable CONFIG_MAC80211 \
-  --enable CONFIG_PACKET \
-  --enable CONFIG_TUN \
-  --enable CONFIG_VETH \
-  --enable CONFIG_BRIDGE \
-  --enable CONFIG_VLAN_8021Q \
-  --enable CONFIG_NF_NAT \
-  --enable CONFIG_IP_NF_NAT \
-  --enable CONFIG_IP_NF_TARGET_MASQUERADE \
-  --enable CONFIG_NET_SCHED \
-  --enable CONFIG_NET_SCH_HTB \
-  --enable CONFIG_NET_SCH_HFSC \
-  --enable CONFIG_NET_CLS_U32 \
-  --enable CONFIG_NET_EMATCH \
-  --enable CONFIG_NET_CLS_ACT \
-  --enable CONFIG_NET_ACT_POLICE \
-  --enable CONFIG_BT \
-  --enable CONFIG_BT_RFCOMM \
-  --enable CONFIG_BT_HIDP \
-  2>&1 | tail -20 || true
+# Use the running device kernel config so vermagic and symbol CRCs match.
+# (Pulled from the device: /proc/config.gz -> device/config.gz)
+if [ -f "${WORK_DIR}/device/config.gz" ]; then
+  zcat "${WORK_DIR}/device/config.gz" > "${OUT_DIR}/dist/.config"
+  echo "[INFO] Seeded .config from device/config.gz"
+else
+  echo "[INFO] Building defconfig: vendor/sapphire_defconfig"
+  make "${MAKE_FLAGS[@]}" vendor/sapphire_defconfig
+fi
+# Enable important NetHunter options from config/nethunter.config
+CFG_FILE="${WORK_DIR}/config/nethunter.config"
+if [ -f "$CFG_FILE" ]; then
+  echo "[INFO] Applying NetHunter config from $CFG_FILE"
+  while IFS= read -r line; do
+    line="${line%%#*}"
+    case "$line" in
+      CONFIG_*=y) ./scripts/config --file "${OUT_DIR}/dist/.config" --enable "${line%=*}" ;;
+      CONFIG_*=m) ./scripts/config --file "${OUT_DIR}/dist/.config" --module "${line%=*}" ;;
+      CONFIG_*=n) ./scripts/config --file "${OUT_DIR}/dist/.config" --disable "${line%=*}" ;;
+      CONFIG_*=*) ./scripts/config --file "${OUT_DIR}/dist/.config" --set-str "${line%%=*}" "${line#*=}" ;;
+    esac
+  done < "$CFG_FILE"
+fi
 make "${MAKE_FLAGS[@]}" olddefconfig
 echo "[INFO] Building Image + modules..."
 if ! make "${MAKE_FLAGS[@]}" Image modules 2>&1 | tee "$LOG"; then
