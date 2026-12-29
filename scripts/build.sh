@@ -53,7 +53,14 @@ if [ -f "$CFG_FILE" ]; then
       CONFIG_*=y) ./scripts/config --file "${OUT_DIR}/dist/.config" --enable "${line%=*}" ;;
       CONFIG_*=m) ./scripts/config --file "${OUT_DIR}/dist/.config" --module "${line%=*}" ;;
       CONFIG_*=n) ./scripts/config --file "${OUT_DIR}/dist/.config" --disable "${line%=*}" ;;
-      CONFIG_*=*) ./scripts/config --file "${OUT_DIR}/dist/.config" --set-str "${line%%=*}" "${line#*=}" ;;
+      CONFIG_*=*)
+        _val="${line#*=}"
+        if [[ "$_val" =~ ^[0-9]+$ ]]; then
+          ./scripts/config --file "${OUT_DIR}/dist/.config" --set-val "${line%%=*}" "$_val"
+        else
+          ./scripts/config --file "${OUT_DIR}/dist/.config" --set-str "${line%%=*}" "$_val"
+        fi
+        ;;
     esac
   done < "$CFG_FILE"
 fi
