@@ -13,7 +13,10 @@ PATCH_FILE="$PATCHES_DIR/adapted/5.15/add-wifi-injection-5.15.patch"
 cd "$KERNEL_SRC"
 if git apply --reverse --check --whitespace=nowarn "$PATCH_FILE" >/dev/null 2>&1; then
   echo "[INFO] NetHunter wifi injection patch already applied"
-  exit 0
+else
+  git apply --whitespace=nowarn "$PATCH_FILE"
+  echo "[OK] NetHunter wifi injection patch applied"
 fi
-git apply --whitespace=nowarn "$PATCH_FILE"
-echo "[OK] NetHunter wifi injection patch applied"
+# Keep vermagic matching the device (no -dirty suffix) even though the tree is patched.
+printf 'g9860b31beb0b\n' > .scmversion
+echo "[INFO] Wrote .scmversion (g9860b31beb0b)"
