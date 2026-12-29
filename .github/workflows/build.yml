@@ -1,4 +1,4 @@
-name: "Build NetHunter Kernel (sapphire)"
+name: "Build Nethunter-Roains-Kernel (sapphire)"
 
 on:
   workflow_dispatch:
@@ -57,7 +57,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nethunter-sapphire
+          name: Nethunter-Roains-Kernel
           path: |
             ${{ github.workspace }}/nethunter-sapphire-axion.zip
             ${{ github.workspace }}/out/dist/Image

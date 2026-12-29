@@ -14,7 +14,7 @@ if [ -d "$MODS" ]; then
   find "$MODS" -name '*.ko' -exec cp {} "$AK_DIR/modules/" \; 2>/dev/null || true
 fi
 cd "$AK_DIR"
-ZIP_NAME="nethunter-sapphire-axion.zip"
+ZIP_NAME="Nethunter-Roains-Kernel.zip"
 zip -r9 "${WORK_DIR}/${ZIP_NAME}" . -x "*.git*" >/dev/null
 echo "ZIP=${WORK_DIR}/${ZIP_NAME}" >> "${GITHUB_ENV:-/dev/null}"
 echo "ZIP_NAME=${ZIP_NAME}" >> "${GITHUB_ENV:-/dev/null}"
