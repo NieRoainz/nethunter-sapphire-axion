@@ -18,5 +18,5 @@ else
   echo "[OK] NetHunter wifi injection patch applied"
 fi
 # Keep vermagic matching the device (no -dirty suffix) even though the tree is patched.
-printf 'g9860b31beb0b\n' > .scmversion
-echo "[INFO] Wrote .scmversion (g9860b31beb0b)"
+printf -- '-g9860b31beb0b\n' > .scmversion
+echo "[INFO] Wrote .scmversion (-g9860b31beb0b)"
