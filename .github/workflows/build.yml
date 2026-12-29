@@ -59,6 +59,6 @@ jobs:
         with:
           name: Nethunter-Roains-Kernel
           path: |
-            ${{ github.workspace }}/nethunter-sapphire-axion.zip
+            ${{ github.workspace }}/Nethunter-Roains-Kernel.zip
             ${{ github.workspace }}/out/dist/Image
           retention-days: 7
