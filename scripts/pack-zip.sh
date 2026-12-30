@@ -13,9 +13,20 @@ MODROOT="$OUT_DIR/modules/lib/modules/$KREL"
 
 # Start clean; only stage the flashable image and runtime module payload.
 rm -rf "$AK_DIR" "$WORK_DIR/$ZIP_NAME"
-git clone --depth=1 https://github.com/osm0sis/AnyKernel3 "$AK_DIR"
+# Pin AnyKernel3 so installer behavior is reproducible.
+AK3_COMMIT="41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
+git init "$AK_DIR"
+git -C "$AK_DIR" remote add origin https://github.com/osm0sis/AnyKernel3
+git -C "$AK_DIR" fetch --depth=1 origin "$AK3_COMMIT"
+git -C "$AK_DIR" checkout --detach FETCH_HEAD
+ACTUAL_AK3_COMMIT="$(git -C "$AK_DIR" rev-parse HEAD)"
+[ "$ACTUAL_AK3_COMMIT" = "$AK3_COMMIT" ] || {
+  echo "[FAIL] AnyKernel3 pin mismatch: $ACTUAL_AK3_COMMIT"; exit 1;
+}
 cp "$OUT_DIR/dist/Image" "$AK_DIR/Image"
 cp "$WORK_DIR/config/anykernel.sh" "$AK_DIR/anykernel.sh"
+# Add explicit support for the SukiSU/KernelSU-compatible ksud module manager.
+bash "$WORK_DIR/scripts/patch-anykernel-sukisu.sh" "$AK_DIR/META-INF/com/google/android/update-binary"
 
 STAGE="$AK_DIR/modules/system/lib/modules/$KREL"
 mkdir -p "$STAGE"
