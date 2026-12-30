@@ -1,17 +1,37 @@
 #!/system/bin/sh
-# Sourced by Magisk module_installer.sh or KernelSU's module installer.
-# Recovery uses AnyKernel3's update-binary and does not source this file.
+# Sourced by the Magisk module installer or the KernelSU Next module installer.
+# The OrangeFox recovery path uses AnyKernel3's update-binary and never sources
+# this file.
 
 fail() {
   ui_print "! $1"
   abort "! $1"
 }
 
+validate_kernel_image() {
+  IMG="$1"
+  [ -s "$IMG" ] || return 1
+  SIZE="$(wc -c < "$IMG" | tr -d ' ')"
+  [ "$SIZE" -gt 1048576 ] || return 1
+  # ARM64 Linux Image magic "ARMd" at offset 0x38 when od is available.
+  if command -v od >/dev/null 2>&1; then
+    MAGIC="$(dd if="$IMG" bs=1 skip=56 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')"
+    [ "$MAGIC" = "41524d64" ] || return 1
+  fi
+  return 0
+}
+
+is_block_or_test_file() {
+  [ -b "$1" ] && return 0
+  [ "${NETHUNTER_TEST_ALLOW_FILE:-0}" = "1" ] && [ -f "$1" ] && return 0
+  return 1
+}
+
 ui_print "- Nethunter-Roains-Kernel: sapphire"
 ui_print "- Preparing active-slot boot installation"
 
 [ "$MODPATH" ] || fail "MODPATH is not set; unsupported installer context"
-[ -s "$MODPATH/Image" ] || fail "Kernel Image missing from module ZIP"
+validate_kernel_image "$MODPATH/Image" || fail "Kernel Image missing or invalid (not an ARM64 Image)"
 
 DEVICE="$(getprop ro.product.device 2>/dev/null)"
 PRODUCT="$(getprop ro.build.product 2>/dev/null)"
@@ -31,19 +51,19 @@ case "$SLOT" in
 esac
 
 BOOTDEV=""
-for BASE in /dev/block/bootdevice/by-name /dev/block/by-name; do
+for BASE in ${NETHUNTER_BLOCK_DIRS:-/dev/block/bootdevice/by-name /dev/block/by-name}; do
   CANDIDATE="$BASE/boot$SLOT"
-  if [ -b "$CANDIDATE" ]; then BOOTDEV="$CANDIDATE"; break; fi
+  if is_block_or_test_file "$CANDIDATE"; then BOOTDEV="$CANDIDATE"; break; fi
 done
 if [ -z "$BOOTDEV" ]; then
   for CANDIDATE in /dev/block/platform/*/by-name/boot"$SLOT" /dev/block/platform/*/*/by-name/boot"$SLOT"; do
-    if [ -b "$CANDIDATE" ]; then BOOTDEV="$CANDIDATE"; break; fi
+    if is_block_or_test_file "$CANDIDATE"; then BOOTDEV="$CANDIDATE"; break; fi
   done
 fi
-[ -b "$BOOTDEV" ] || fail "Active boot partition not found"
+[ -n "$BOOTDEV" ] || fail "Active boot partition not found"
 ui_print "- Target: $BOOTDEV"
 
-BACKUP_DIR=/data/adb/nethunter-roains-kernel
+BACKUP_DIR="${NETHUNTER_BACKUP_ROOT:-/data/adb/nethunter-roains-kernel}"
 BACKUP="$BACKUP_DIR/boot$SLOT-stock.img"
 mkdir -p "$BACKUP_DIR" || fail "Cannot create boot backup directory"
 if [ ! -s "$BACKUP" ]; then
@@ -56,12 +76,17 @@ if [ ! -s "$BACKUP" ]; then
 fi
 [ -s "$BACKUP" ] || fail "Stock boot backup is missing; refusing to flash"
 
-# KernelSU / SukiSU manager path: ksud parses and repacks the existing boot image.
+# KernelSU Next / SukiSU manager path: ksud parses and repacks the existing
+# boot image. --no-install keeps the existing LKM marker and preserves root.
 KSUD=""
-for CANDIDATE in /data/adb/ksud /data/adb/ksu/bin/ksud /data/adb/sukisu/bin/ksud; do
-  if [ -x "$CANDIDATE" ]; then KSUD="$CANDIDATE"; break; fi
-done
-if [ "$KSU" = true ] || [ -n "$KSUD" ]; then
+if [ -n "${NETHUNTER_KSUD:-}" ] && [ -x "${NETHUNTER_KSUD}" ]; then
+  KSUD="$NETHUNTER_KSUD"
+else
+  for CANDIDATE in /data/adb/ksud /data/adb/ksu/bin/ksud /data/adb/sukisu/bin/ksud; do
+    if [ -x "$CANDIDATE" ]; then KSUD="$CANDIDATE"; break; fi
+  done
+fi
+if [ "${KSU:-}" = true ] || [ -n "$KSUD" ]; then
   [ -n "$KSUD" ] || KSUD="$(command -v ksud 2>/dev/null)"
   [ -x "$KSUD" ] || fail "KernelSU environment detected but ksud is unavailable"
   ui_print "- Using ksud boot-patch; replacing kernel and preserving the existing ramdisk/root"
@@ -70,7 +95,7 @@ if [ "$KSU" = true ] || [ -n "$KSUD" ]; then
   }
 else
   # Magisk app path. Magisk ships an arm64-compatible magiskboot here.
-  MAGISKBOOT=/data/adb/magisk/magiskboot
+  MAGISKBOOT="${NETHUNTER_MAGISKBOOT:-/data/adb/magisk/magiskboot}"
   [ -x "$MAGISKBOOT" ] || fail "Magisk magiskboot not found; refusing unsafe raw kernel write"
   WORK="$MODPATH/.boot-work"
   rm -rf "$WORK"
@@ -87,6 +112,9 @@ else
 
   NEW_SIZE="$(wc -c < "$WORK/new-boot.img" | tr -d ' ')"
   PART_SIZE="$(blockdev --getsize64 "$BOOTDEV" 2>/dev/null)"
+  if [ "${NETHUNTER_TEST_ALLOW_FILE:-0}" = "1" ] && [ -f "$BOOTDEV" ]; then
+    PART_SIZE="$(wc -c < "$BOOTDEV" | tr -d ' ')"
+  fi
   case "$NEW_SIZE:$PART_SIZE" in
     *[!0-9:]*|:*) fail "Cannot validate repacked boot image size" ;;
   esac
@@ -100,3 +128,5 @@ fi
 
 ui_print "- Kernel image installed to $BOOTDEV"
 ui_print "- Stock boot backup: $BACKUP"
+ui_print "- Rollback: dd if=$BACKUP of=$BOOTDEV (root shell or recovery)"
+ui_print "- Do not wipe the boot backup until the device boots and works."

@@ -1,68 +1,65 @@
 # Nethunter-Roains-Kernel — Redmi Note 13 4G (sapphire)
 
-Experimental Kali NetHunter-oriented kernel build for the Redmi Note 13 4G
-(`sapphire`) running the AxionAOSP / LineageOS 23.2-based target.
+NetHunter-oriented kernel build for the Redmi Note 13 4G (`sapphire`) on
+AxionAOSP (Android 16, split boot layout, KernelSU Next target).
 
 ## Build
 
-The GitHub Actions workflow is named **Build Nethunter-Roains-Kernel (sapphire)**.
-It builds the pinned kernel source, applies the maintained 5.15 NetHunter patch,
-builds the kernel and in-tree modules, checks module vermagic and imported-symbol
-CRCs against the generated `Module.symvers`, and packages
-`Nethunter-Roains-Kernel.zip`.
+The GitHub Actions workflow **Build Nethunter-Roains-Kernel (sapphire)** builds
+the pinned kernel, checks vendor module ABI, validates the installer scripts,
+packages `Nethunter-Roains-Kernel.zip` and writes `out/SHA256SUMS`.
 
 Run it from Actions → Build Nethunter-Roains-Kernel (sapphire) → Run workflow,
-or push to the `fix/abi-and-anykernel-sapphire` repair branch.
-
-The artifact is named **Nethunter-Roains-Kernel** and contains the flashable ZIP,
-kernel Image, Module.symvers, build log and ABI report.
+or push to `fix/abi-and-anykernel-sapphire`.
 
 ## Source baseline
 
 - Repository: `The-Angel-Place-Sapphire/kernel_xiaomi_sapphire`
 - Branch: `lineage-23.2`
 - Pinned commit: `9860b31beb0b5f4d31f4be0947aba256f3e63946`
-- Target kernel release: `5.15.223-g9860b31beb0b`
+- Kernel release: `5.15.223-g9860b31beb0b`
 
-## Installer and module safety
+## Universal ZIP installer
 
-The AnyKernel3 installer checks for the `sapphire` device before writing the
-boot partition. AnyKernel3 is pinned to commit
-`41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`. Built modules are staged through a
-systemless helper module under `/system/lib/modules`. The installer supports
-Magisk and KernelSU's existing detection path, plus a SukiSU/ksud-compatible
-path that detects `/data/adb/ksud` or `/data/adb/ksu/bin/ksud` and stages the
-helper in `/data/adb/modules_update/ak3-helper` for activation on reboot.
-This is a filesystem/installer integration, not proof that SukiSU is installed
-or that the ROM's module loader discovers this overlay. The installer does not
-write to the read-only `/system_dlkm` or `/vendor_dlkm` partitions or replace
-vendor modules. The external RTL8XXXU module is included for manual testing but
-is not auto-loaded because the ROM's Qualcomm WLAN driver is already active.
-Module deployment is not the same as successful module loading: each module
-still requires on-device `insmod`/`modprobe` and hardware validation.
+One ZIP contains three independent installation paths:
 
-## ABI verification scope
+1. **Magisk app** — module metadata (`module.prop`, `customize.sh`) triggers
+   the Magisk module installer. `customize.sh` backs up the active boot
+   partition, uses Magisk's `magiskboot` to replace only the kernel in `boot`,
+   checks total size, and writes to the active slot's `boot` partition.
+2. **KernelSU Next app** — the same `customize.sh` detects `ksud` and runs:
+   `ksud boot-patch --boot <active boot> --kernel Image --flash --kmi android13-5.15 --no-install`.
+   This keeps the existing LKM/root in `init_boot` and replaces only the kernel.
+3. **OrangeFox / AnyKernel3 recovery** — `META-INF/.../update-binary` runs
+   `anykernel.sh`, which backs up the active boot partition, then uses
+   `split_boot; flash_boot;` for the split boot layout. `init_boot`, `vendor_boot`
+   and `dtbo` are not written.
 
-The CI audit requires a non-empty `Module.symvers`, confirms
-`CONFIG_MODULES=y` and `CONFIG_MODVERSIONS=y`, checks built-module vermagic,
-and compares each built module's imported symbol CRCs with this build's
-`Module.symvers`.
+Backups and rollback instructions are in `ROLLBACK.txt` inside the ZIP.
 
-**This does not certify compatibility with prebuilt vendor modules.** That
-requires the exact vendor `.ko` files from the same target ROM build and a
-symbol-CRC comparison against the custom kernel's exports. The CI report states
-this limitation explicitly when those reference modules are not supplied.
+## Vendor ABI safety
+
+The target device has 338 prebuilt `vendor_dlkm` modules that import 3,629
+unique symbols. `device/vendor-abi-crcs.txt` stores their expected CRCs, and
+CI fails the build if any exported symbol CRC differs.
+
+BTF (`CONFIG_DEBUG_INFO_BTF` and `CONFIG_DEBUG_INFO_BTF_MODULES`) must stay
+enabled: disabling it changes `struct module` and the `module_layout` CRC.
+Options such as `CONFIG_MAC80211_MESH`, `CONFIG_CFG80211_WEXT`, `CONFIG_NF_TABLES`,
+`CONFIG_DEVTMPFS`, `CONFIG_USER_NS`, `CONFIG_PID_NS` and `CONFIG_SQUASHFS`
+are intentionally not enabled because they change exported type layouts.
 
 ## NetHunter scope
 
-The configuration enables selected wireless, USB HID/gadget, networking,
-filesystem and container-related options. Actual external Wi-Fi monitor mode
-and injection still require a supported adapter, driver, firmware and hardware
-testing. Enabling kernel options alone does not guarantee injection support.
+The config adds external Wi-Fi support (`MAC80211` + pinned RTL8188FU
+`rtl8xxxu.ko`), USB HID/gadget (already present on the device), CAN USB
+drivers, SDR/RTL-SDR drivers, selected netfilter targets/matches and NFS.
+The RTL8188FU firmware is embedded in `rtl8xxxu.ko`. Enabling options is not
+proof of hardware function: monitor mode, packet injection, CAN, SDR and
+external adapters still need device hardware testing.
 
 ## Flashing warning
 
-Experimental build. Do not flash until the GitHub Actions build and audit pass.
-Keep a known-good boot image and recovery available. A successful CI build is
-not a substitute for device boot, recovery, Wi-Fi, charging, and module-load
-testing.
+Experimental build. Device flashing and recovery tests are still pending.
+Keep a known-good boot image for both slots. A successful CI build does not
+replace device boot, recovery, Wi-Fi, charging and module-load testing.

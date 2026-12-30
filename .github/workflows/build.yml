@@ -28,7 +28,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq git curl zip unzip aria2 zstd make gcc bc libssl-dev \
-            libncurses-dev bison flex python3 device-tree-compiler libelf-dev kmod
+            libncurses-dev bison flex python3 device-tree-compiler libelf-dev kmod dwarves
+
+      - name: Validate installer scripts and metadata
+        run: bash scripts/test-installers.sh
 
       - name: Clone pinned kernel source
         run: bash scripts/clone-source.sh
@@ -44,11 +47,14 @@ jobs:
           CLANG_DIR: ${{ github.workspace }}/prebuilts/clang/host/linux-x86/clang-06092026
         run: bash scripts/build.sh
 
-      - name: Verify build ABI and module metadata
+      - name: Verify build ABI and vendor module compatibility
         run: bash scripts/verify-abi.sh
 
       - name: Package flashable kernel ZIP
         run: bash scripts/pack-zip.sh
+
+      - name: Validate ZIP structure, inventory and size
+        run: bash scripts/validate-package.sh
 
       - name: Upload build, ABI report and flashable ZIP
         uses: actions/upload-artifact@v4
@@ -56,9 +62,13 @@ jobs:
           name: Nethunter-Roains-Kernel
           path: |
             ${{ github.workspace }}/Nethunter-Roains-Kernel.zip
+            ${{ github.workspace }}/out/SHA256SUMS
             ${{ github.workspace }}/out/dist/Image
             ${{ github.workspace }}/out/dist/Module.symvers
             ${{ github.workspace }}/out/abi-report.md
             ${{ github.workspace }}/out/build.log
+            ${{ github.workspace }}/out/package-report.md
+            ${{ github.workspace }}/out/MODULE_INVENTORY.md
+            ${{ github.workspace }}/out/FIRMWARE_INVENTORY.md
           if-no-files-found: error
           retention-days: 14

@@ -1,0 +1,46 @@
+Nethunter-Roains-Kernel rollback instructions
+=============================================
+
+Target: Redmi Note 13 4G (sapphire), split boot layout (kernel in boot,
+ramdisk in init_boot), active slot A/B.
+
+Before flashing, keep a stock boot image for each slot:
+  boot_a.img and boot_b.img from the target AxionAOSP build or a full dump.
+
+Installer methods and backup locations
+--------------------------------------
+
+1. Magisk app
+   - Backup: /data/adb/nethunter-roains-kernel/boot<slot>-stock.img
+   - Rollback from root shell:
+       dd if=/data/adb/nethunter-roains-kernel/boot<slot>-stock.img \
+          of=/dev/block/by-name/boot<slot> bs=4M conv=fsync
+       reboot
+
+2. KernelSU Next app
+   - Backup: /data/adb/nethunter-roains-kernel/boot<slot>-stock.img
+   - KernelSU Next also keeps its own boot backup in its manager directory.
+   - Rollback: use the same dd command, or use KernelSU Next "Restore image"
+     with a stock boot image.
+
+3. OrangeFox recovery (AnyKernel3 path)
+   - Backup: /sdcard/Nethunter-Roains-Kernel-backup/boot<slot>-stock.img
+     (fallback: /tmp/Nethunter-Roains-Kernel-backup/boot<slot>-stock.img)
+   - Rollback in recovery terminal:
+       dd if=/sdcard/Nethunter-Roains-Kernel-backup/boot<slot>-stock.img \
+          of=/dev/block/by-name/boot<slot> bs=4M
+     or flash a stock boot.img to the Boot partition (NOT init_boot).
+
+Other rollback options
+----------------------
+- fastboot flash boot boot_stock.img
+- fastboot set_active <other-slot> (if the other slot has a working boot image)
+
+Never write this kernel ZIP to init_boot, vendor_boot or dtbo.
+The installer writes only the active boot partition.
+
+Safety notes
+------------
+- Do not wipe the backup directory until the device boots and works.
+- Wi-Fi injection, monitor mode, CAN, SDR and external adapters need hardware
+  testing; enabling kernel options is not proof that a feature works.

@@ -61,10 +61,18 @@ if [ -f "$CFG_FILE" ]; then
   done < "$CFG_FILE"
 fi
 make "${MAKE_FLAGS[@]}" olddefconfig
-for required in CONFIG_MODULES CONFIG_MODVERSIONS; do
+
+# Vendor-module ABI invariants. These options change exported type layouts
+# (struct module / struct sk_buff / struct net_device / struct net) and must
+# stay identical to the captured target-device config.
+for required in CONFIG_MODULES CONFIG_MODVERSIONS CONFIG_DEBUG_INFO_BTF CONFIG_DEBUG_INFO_BTF_MODULES; do
   grep -q "^$required=y$" "$OUT_DIR/.config" || {
-    echo "[FAIL] $required must remain enabled after olddefconfig"; exit 1;
-  }
+    echo "[FAIL] $required must remain enabled for vendor-module ABI compatibility"; exit 1; }
+done
+for forbidden in CONFIG_MAC80211_MESH CONFIG_CFG80211_WEXT CONFIG_NF_TABLES CONFIG_DEVTMPFS \
+  CONFIG_USER_NS CONFIG_PID_NS CONFIG_IPC_NS CONFIG_CHECKPOINT_RESTORE CONFIG_SQUASHFS; do
+  grep -q "^$forbidden=y$" "$OUT_DIR/.config" && {
+    echo "[FAIL] $forbidden changes exported type layout and breaks vendor module CRCs"; exit 1; }
 done
 
 # Fail visibly if the pinned 5.15 source does not provide a requested CAN/SDR
@@ -76,9 +84,9 @@ for required in \
   CONFIG_I2C CONFIG_I2C_MUX CONFIG_SPI CONFIG_VIDEO_DEV CONFIG_VIDEO_V4L2 \
   CONFIG_DVB_CORE CONFIG_DVB_USB_V2 CONFIG_DVB_RTL2832 \
   CONFIG_DVB_USB_RTL28XXU CONFIG_DVB_RTL2832_SDR CONFIG_USB_HACKRF \
-  CONFIG_USB_AIRSPY CONFIG_USB_MSI2500; do
+  CONFIG_USB_AIRSPY CONFIG_USB_MSI2500 CONFIG_CFG80211 CONFIG_MAC80211; do
   grep -Eq "^$required=(y|m)$" "$OUT_DIR/.config" || {
-    echo "[FAIL] Requested CAN/SDR option $required is unavailable or its dependencies are unmet"
+    echo "[FAIL] Requested CAN/SDR/wireless option $required is unavailable or its dependencies are unmet"
     exit 1
   }
 done
