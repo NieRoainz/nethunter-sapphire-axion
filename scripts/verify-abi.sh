@@ -23,7 +23,7 @@ checked=0
 {
   echo "# ABI / module build report"
   echo
-  echo "- Kernel release: `$KREL`"
+  printf -- '- Kernel release: %s\n' "$KREL"
   echo "- Module.symvers: present"
   echo "- Built modules: ${#MODULES[@]}"
   echo "- CONFIG_MODVERSIONS: enabled"
@@ -58,7 +58,7 @@ done
   if [ -n "${VENDOR_MODULES_DIR:-}" ] && [ -d "$VENDOR_MODULES_DIR" ]; then
     echo "## Vendor module reference"
     echo "Vendor module directory supplied: $VENDOR_MODULES_DIR"
-    echo "NOTE: a vendor compatibility result requires the exact vendor .ko files from the target ROM and a comparison against this kernel's exported symbol CRCs. This script does not certify vendor modules merely from vermagic."
+    echo "NOTE: a vendor compatibility result requires the exact vendor .ko files from the same target ROM and a comparison against this kernel's exported symbol CRCs. This script does not certify vendor modules merely from vermagic."
   else
     echo "## Vendor ABI status"
     echo "NOT CERTIFIED: exact target-ROM vendor .ko reference files were not supplied to this workflow."
