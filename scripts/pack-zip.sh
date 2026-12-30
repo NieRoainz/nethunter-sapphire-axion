@@ -13,7 +13,7 @@ MODROOT="$OUT_DIR/modules/lib/modules/$KREL"
 grep -q '^BLOCK=boot;' "$WORK_DIR/config/anykernel.sh"
 grep -q '^IS_SLOT_DEVICE=1;' "$WORK_DIR/config/anykernel.sh"
 grep -q '^split_boot;' "$WORK_DIR/config/anykernel.sh"
-grep -q '^write_boot;' "$WORK_DIR/config/anykernel.sh"
+grep -q '^flash_boot;' "$WORK_DIR/config/anykernel.sh"
 if grep -q '^dump_boot;' "$WORK_DIR/config/anykernel.sh"; then
   echo "[FAIL] split-boot target must not call dump_boot (boot has no ramdisk)"
   exit 1
@@ -36,7 +36,6 @@ ACTUAL_AK3_COMMIT="$(git -C "$AK_DIR" rev-parse HEAD)"
 }
 cp "$OUT_DIR/dist/Image" "$AK_DIR/Image"
 cp "$WORK_DIR/config/anykernel.sh" "$AK_DIR/anykernel.sh"
-bash "$WORK_DIR/scripts/patch-anykernel-sukisu.sh" "$AK_DIR/META-INF/com/google/android/update-binary"
 
 STAGE="$AK_DIR/modules/system/lib/modules/$KREL"
 mkdir -p "$STAGE"
@@ -58,7 +57,7 @@ KO_COUNT="$(find "$STAGE" -type f -name '*.ko' | wc -l)"
   echo "Device: sapphire"
   echo "Kernel release: $KREL"
   echo "Bundled runtime modules: $KO_COUNT"
-  echo "Installer: AnyKernel3; boot-only kernel image; init_boot ramdisk preserved"
+  echo "Installer: AnyKernel3 recovery path; boot-only kernel image; init_boot ramdisk preserved"
   echo "ABI report: see out/abi-report.md in the GitHub Actions artifact"
 } > "$AK_DIR/MODULE-BUNDLE-INFO.txt"
 
