@@ -14,33 +14,37 @@ Build **Nethunter-Roains-Kernel** for Redmi Note 13 4G (`sapphire`) with the pin
 ## Repair branch
 - Branch: `fix/abi-and-anykernel-sapphire`
 - Main branch has not been modified.
-- AnyKernel3 device check enabled for `sapphire`.
 - Device uses split boot layout: kernel in `boot`, generic ramdisk in `init_boot`.
-- Installer must call `split_boot` followed by `write_boot`; it must not call `dump_boot`, which requires a ramdisk in boot and aborts on this layout.
-- `BLOCK=boot` and `IS_SLOT_DEVICE=1` retain active-slot handling.
-- AnyKernel3 helper-module payload is staged systemlessly for supported Magisk / KernelSU and ksud-compatible SukiSU environments.
-- `scripts/pack-zip.sh` now guards the split-boot installer contract and checks required ZIP payload files.
+- Recovery installer must call `split_boot; flash_boot;`. AnyKernel3's `dump_boot` attempts ramdisk extraction and aborts when boot has no ramdisk. `write_boot` also invokes ramdisk repacking and generic partition flashing; it is not the right boot-only operation here.
+- `BLOCK=boot` and `IS_SLOT_DEVICE=1` retain active-slot handling through AnyKernel3 partition resolution.
+- Current AnyKernel3 package is recovery-only. It is NOT yet a native Magisk Manager / KernelSU Manager module ZIP: it lacks the Magisk module installer layout (`module.prop`, `customize.sh`, `#MAGISK` updater-script), and KernelSU manager expects a module ZIP rather than AnyKernel3's recovery backend.
+- Removed the invalid SukiSU patch hook from packaging. Its expected fallback text does not exist in the pinned AnyKernel3 core; do not claim ksud support from that patch.
+- Current packaging checks assert the split-boot boot-only flash path and ZIP payload structure.
 - Build requires CONFIG_MODULES=y, CONFIG_MODVERSIONS=y and a non-empty Module.symvers.
 - CI checks built-module vermagic and imported symbol CRCs against this build's Module.symvers.
 - Vendor ABI is NOT certified until exact target-ROM vendor .ko reference modules are supplied and compared.
 
-## Known CI result
+## Known old CI result
 - Run: 52682843279 (success)
-- Artifact: Nethunter-Roains-Kernel (27.66 MiB inner flash ZIP)
+- Artifact: Nethunter-Roains-Kernel (27.66 MiB inner flash ZIP; outer downloaded artifact is larger)
 - 439 runtime modules packaged.
 - Internal module ABI checks passed.
 - Vendor ABI remains unverified.
-- This run predates the split-boot installer repair and does not validate the repaired ZIP.
+- The artifact predates the split-boot repair and its actual `anykernel.sh` calls `dump_boot; write_boot;`, explaining the recovery abort on a boot partition with no ramdisk.
 
-## Installer repair
-- Updated `config/anykernel.sh` to use `split_boot; write_boot;`.
-- Added packaging regression checks in `scripts/pack-zip.sh`.
-- Repair commits: `f07f96b` and `c8cb4ec`.
-- A new Actions run and device-side recovery / KernelSU Next / Magisk-rooted Kernel Flasher testing are still required before declaring the ZIP flashable.
+## Changes on repair branch
+- `f07f96b`: initial split-boot proposal (superseded; used the wrong `write_boot` call).
+- `c8cb4ec`: packaging regression checks (superseded).
+- `eb8817f`: corrected recovery installer to `BLOCK=boot; split_boot; flash_boot;`.
+- `318646c`: removed the invalid SukiSU update-binary patch hook and updated packaging checks.
+- `48e38a4`: removed the invalid SukiSU patch test from the workflow.
+- A new successful Actions run has not yet been observed.
 
-## Outstanding work
-1. Confirm a new CI build passes after the installer repair.
-2. Obtain exact target-ROM vendor .ko modules for vendor ABI CRC comparison.
-3. Validate wireless injection drivers and firmware on-device.
-4. Confirm boot, init_boot, vendor_boot, dtbo and DLKM handling against the installed ROM.
-5. Device-test boot, recovery, charging, Wi-Fi and module loading before stable release.
+## Required remaining installer work
+1. Build a single multi-format ZIP with Magisk module installer support, KernelSU module ZIP support, and recovery installation support. The manager install path must flash the kernel image to the active boot partition, not merely stage a systemless module.
+2. Use a validated arm64 boot-image repacker in Magisk / recovery mode and the supported ksud path in KernelSU mode; create and verify a boot backup before writing.
+3. Test ZIP structure and shell syntax for all three entry paths in CI.
+4. Run a new Actions build and inspect its full logs and generated ZIP.
+5. Obtain exact target-ROM vendor .ko modules for vendor ABI CRC comparison.
+6. Validate wireless injection drivers and firmware on-device.
+7. Device-test boot, recovery, charging, Wi-Fi and module loading before stable release.
