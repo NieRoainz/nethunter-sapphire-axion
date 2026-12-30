@@ -40,6 +40,8 @@ cp "$WORK_DIR/config/module.prop" "$AK_DIR/module.prop"
 cp "$WORK_DIR/config/customize.sh" "$AK_DIR/customize.sh"
 printf '#MAGISK\n' > "$AK_DIR/META-INF/com/google/android/updater-script"
 sh -n "$AK_DIR/customize.sh"
+grep -Fxq "id=nethunter_roains_kernel" "$AK_DIR/module.prop"
+grep -Fxq "#MAGISK" "$AK_DIR/META-INF/com/google/android/updater-script"
 
 STAGE="$AK_DIR/system/lib/modules/$KREL"
 mkdir -p "$STAGE"
@@ -69,6 +71,7 @@ rm -rf "$AK_DIR/.git"
 cd "$AK_DIR"
 zip -qr9 "$WORK_DIR/$ZIP_NAME" . -x '*/.git/*' '.git/*' '*.o' '*.a' '*.cmd' '*.d'
 unzip -t "$WORK_DIR/$ZIP_NAME" >/dev/null
+unzip -p "$WORK_DIR/$ZIP_NAME" META-INF/com/google/android/updater-script | grep -Fxq "#MAGISK"
 for required in anykernel.sh Image module.prop customize.sh META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script tools/ak3-core.sh tools/magiskboot system/lib/modules/$KREL/modules.dep; do
   unzip -Z1 "$WORK_DIR/$ZIP_NAME" | grep -Fxq "$required" || {
     echo "[FAIL] ZIP missing required installer payload: $required"; exit 1;
