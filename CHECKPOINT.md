@@ -3,7 +3,7 @@
 Last updated: 2026-12-30
 
 ## Objective
-Build **Nethunter-Roains-Kernel** for Redmi Note 13 4G (`sapphire`) on AxionAOSP / LineageOS 23.2-based target.
+Build **Nethunter-Roains-Kernel** for Redmi Note 13 4G (`sapphire`) with the pinned 5.15.223 kernel baseline.
 
 ## Kernel source baseline
 - Repository: The-Angel-Place-Sapphire/kernel_xiaomi_sapphire
@@ -14,22 +14,33 @@ Build **Nethunter-Roains-Kernel** for Redmi Note 13 4G (`sapphire`) on AxionAOSP
 ## Repair branch
 - Branch: `fix/abi-and-anykernel-sapphire`
 - Main branch has not been modified.
-- AnyKernel device check enabled for `sapphire`.
-- Automatic module installation deliberately disabled pending confirmation of the ROM's DLKM partition layout and signing policy.
-- Module install tree is preserved in the ZIP without flattening paths.
+- AnyKernel3 device check enabled for `sapphire`.
+- Device uses split boot layout: kernel in `boot`, generic ramdisk in `init_boot`.
+- Installer must call `split_boot` followed by `write_boot`; it must not call `dump_boot`, which requires a ramdisk in boot and aborts on this layout.
+- `BLOCK=boot` and `IS_SLOT_DEVICE=1` retain active-slot handling.
+- AnyKernel3 helper-module payload is staged systemlessly for supported Magisk / KernelSU and ksud-compatible SukiSU environments.
+- `scripts/pack-zip.sh` now guards the split-boot installer contract and checks required ZIP payload files.
 - Build requires CONFIG_MODULES=y, CONFIG_MODVERSIONS=y and a non-empty Module.symvers.
-- CI checks built-module vermagic and imported symbol CRCs against the current build's Module.symvers.
-- CI explicitly reports vendor ABI as unverified unless exact target-ROM vendor modules are provided.
+- CI checks built-module vermagic and imported symbol CRCs against this build's Module.symvers.
+- Vendor ABI is NOT certified until exact target-ROM vendor .ko reference modules are supplied and compared.
 
-## GitHub Actions
-- Workflow: Build Nethunter-Roains-Kernel (sapphire)
-- Artifact: Nethunter-Roains-Kernel
-- Artifact includes flashable ZIP, Image, Module.symvers, build log and ABI report.
-- Repair-branch workflow run is in progress; inspect Actions before treating the output as validated.
+## Known CI result
+- Run: 52682843279 (success)
+- Artifact: Nethunter-Roains-Kernel (27.66 MiB inner flash ZIP)
+- 439 runtime modules packaged.
+- Internal module ABI checks passed.
+- Vendor ABI remains unverified.
+- This run predates the split-boot installer repair and does not validate the repaired ZIP.
+
+## Installer repair
+- Updated `config/anykernel.sh` to use `split_boot; write_boot;`.
+- Added packaging regression checks in `scripts/pack-zip.sh`.
+- Repair commits: `f07f96b` and `c8cb4ec`.
+- A new Actions run and device-side recovery / KernelSU Next / Magisk-rooted Kernel Flasher testing are still required before declaring the ZIP flashable.
 
 ## Outstanding work
-1. Inspect CI result and correct any build or audit failures.
-2. Obtain exact target-ROM vendor .ko modules to perform vendor symbol CRC comparison.
-3. Validate actual wireless injection drivers and firmware.
-4. Confirm boot / init_boot / vendor_boot / DLKM partition handling against the installed ROM.
-5. Device-test boot, recovery, charging, Wi-Fi, and module loading before any stable release.
+1. Confirm a new CI build passes after the installer repair.
+2. Obtain exact target-ROM vendor .ko modules for vendor ABI CRC comparison.
+3. Validate wireless injection drivers and firmware on-device.
+4. Confirm boot, init_boot, vendor_boot, dtbo and DLKM handling against the installed ROM.
+5. Device-test boot, recovery, charging, Wi-Fi and module loading before stable release.
