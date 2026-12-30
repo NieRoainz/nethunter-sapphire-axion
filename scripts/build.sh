@@ -7,6 +7,8 @@ OUT_DIR="${WORK_DIR}/out/dist"
 START=$(date +%s)
 export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-nethunter}"
 export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-github}"
+# Force compile.h regeneration so the patched UTS_VERSION takes effect.
+export KBUILD_BUILD_TIMESTAMP="${KBUILD_BUILD_TIMESTAMP:-Nethunter-Roains-Kernel}"
 export PATH="${CLANG_DIR}/bin:$PATH"
 MAKE_FLAGS=(
   -j"$(nproc)"
@@ -32,6 +34,12 @@ MAKE_FLAGS=(
 )
 mkdir -p "$OUT_DIR"
 cd "$KERNEL_SRC"
+# Show the project name in the kernel version string (uname -v / About device).
+# Only UTS_VERSION changes; UTS_RELEASE stays unchanged so vendor module
+# vermagic remains compatible with the device's prebuilt modules.
+if [ -f "$KERNEL_SRC/scripts/mkcompile_h" ]; then
+  sed -i 's/^UTS_VERSION=.*/UTS_VERSION="Nethunter-Roains-Kernel"/' "$KERNEL_SRC/scripts/mkcompile_h"
+fi
 LOG="${WORK_DIR}/out/build.log"
 if [ -s "${WORK_DIR}/device/config.gz" ]; then
   zcat "${WORK_DIR}/device/config.gz" > "$OUT_DIR/.config"
