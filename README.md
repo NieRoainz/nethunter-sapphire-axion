@@ -27,11 +27,13 @@ kernel Image, Module.symvers, build log and ABI report.
 ## Installer and module safety
 
 The AnyKernel3 installer checks for the `sapphire` device before writing the
-boot partition. Automatic module installation is intentionally disabled until
-the exact target ROM's `system_dlkm` / `vendor_dlkm` layout, module signing
-policy, and module load order are verified. The built module tree is preserved
-inside the ZIP for inspection and ROM-specific integration; it is not blindly
-copied over the device's existing vendor modules.
+boot partition. Built modules are deployed through AnyKernel3's systemless
+helper-module overlay under `/system/lib/modules`; the installer does not write
+to the read-only `/system_dlkm` or `/vendor_dlkm` partitions and does not replace
+vendor modules. The external RTL8XXXU module is included for manual testing but
+is not auto-loaded because the ROM's Qualcomm WLAN driver is already active.
+Module deployment is not the same as successful module loading: each module
+still requires on-device `insmod`/`modprobe` and hardware validation.
 
 ## ABI verification scope
 
