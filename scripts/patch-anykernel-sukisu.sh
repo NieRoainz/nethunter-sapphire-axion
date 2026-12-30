@@ -11,7 +11,7 @@ import sys
 path = Path(sys.argv[1])
 text = path.read_text()
 
-needle = '''    else;
+needle = '''    else
       ui_print "Magisk/KernelSU installation not found. Skipped!";
     fi;
 '''
@@ -32,7 +32,7 @@ replacement = '''    elif [ -x /data/adb/ksud ] || [ -x /data/adb/ksu/bin/ksud ]
       touch "$moddir/update";
       /system/bin/chcon -hR "u:object_r:system_file:s0" "$moddir";
       umask "$umask";
-    else;
+    else
       ui_print "Magisk/KernelSU/SukiSU installation not found. Skipped!";
     fi;
 '''
