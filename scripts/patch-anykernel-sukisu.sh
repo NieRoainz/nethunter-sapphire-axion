@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-UPDATE_BINARY="\${1:?usage: patch-anykernel-sukisu.sh <AnyKernel3 update-binary>}"
+UPDATE_BINARY="${1:?usage: patch-anykernel-sukisu.sh <AnyKernel3 update-binary>}"
 [ -f "$UPDATE_BINARY" ] || { echo "[FAIL] AnyKernel3 update-binary missing"; exit 1; }
 
 python3 - "$UPDATE_BINARY" <<'PY'
