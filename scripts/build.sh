@@ -66,6 +66,20 @@ for required in CONFIG_MODULES CONFIG_MODVERSIONS; do
     echo "[FAIL] $required must remain enabled after olddefconfig"; exit 1;
   }
 done
+
+# Fail visibly if the pinned 5.15 source does not provide a requested CAN/SDR
+# driver; olddefconfig otherwise silently drops unknown or dependency-blocked options.
+for required in \
+  CONFIG_CAN CONFIG_CAN_RAW CONFIG_CAN_BCM CONFIG_CAN_DEV CONFIG_CAN_VCAN \
+  CONFIG_CAN_GS_USB CONFIG_CAN_SLCAN CONFIG_MEDIA_SUPPORT CONFIG_MEDIA_USB_SUPPORT \
+  CONFIG_MEDIA_SDR_SUPPORT CONFIG_DVB_CORE CONFIG_DVB_USB_V2 CONFIG_DVB_RTL2832 \
+  CONFIG_DVB_USB_RTL28XXU CONFIG_DVB_RTL2832_SDR CONFIG_USB_HACKRF \
+  CONFIG_USB_AIRSPY CONFIG_USB_MSI2500; do
+  grep -Eq "^$required=(y|m)$" "$OUT_DIR/.config" || {
+    echo "[FAIL] Requested CAN/SDR option $required is unavailable or its dependencies are unmet"
+    exit 1
+  }
+done
 echo "[INFO] Building Image and in-tree modules..."
 if ! make "${MAKE_FLAGS[@]}" Image modules 2>&1 | tee "$LOG"; then
   echo "[FAIL] build failed"; tail -120 "$LOG"; exit 1
