@@ -17,7 +17,7 @@ git clone --depth=1 https://github.com/osm0sis/AnyKernel3 "$AK_DIR"
 cp "$OUT_DIR/dist/Image" "$AK_DIR/Image"
 cp "$WORK_DIR/config/anykernel.sh" "$AK_DIR/anykernel.sh"
 
-STAGE="$AK_DIR/modules/lib/modules/$KREL"
+STAGE="$AK_DIR/modules/system/lib/modules/$KREL"
 mkdir -p "$STAGE"
 while IFS= read -r -d '' file; do
   rel="${file#"$MODROOT"/}"
@@ -37,7 +37,7 @@ KO_COUNT="$(find "$STAGE" -type f -name '*.ko' | wc -l)"
   echo "Device: sapphire"
   echo "Kernel release: $KREL"
   echo "Bundled runtime modules: $KO_COUNT"
-  echo "Automatic module installation: disabled (DLKM target not yet certified)"
+  echo "Automatic module installation: enabled via AnyKernel3 systemless helper-module overlay"
   echo "ABI report: see out/abi-report.md in the GitHub Actions artifact"
 } > "$AK_DIR/MODULE-BUNDLE-INFO.txt"
 
@@ -48,7 +48,7 @@ unzip -t "$WORK_DIR/$ZIP_NAME" >/dev/null
 
 ZIP_BYTES="$(stat -c '%s' "$WORK_DIR/$ZIP_NAME")"
 ZIP_MIB="$(awk -v n="$ZIP_BYTES" 'BEGIN { printf "%.2f", n/1048576 }')"
-echo "[INFO] Staged $KO_COUNT runtime modules; ZIP size: ${ZIP_MIB} MiB"
+echo "[INFO] Staged $KO_COUNT runtime modules in systemless /system/lib/modules; ZIP size: ${ZIP_MIB} MiB"
 if [ "$ZIP_BYTES" -gt $((50 * 1024 * 1024)) ]; then
   echo "[FAIL] ZIP exceeds 50 MiB; refusing to publish oversized artifact"
   exit 1
