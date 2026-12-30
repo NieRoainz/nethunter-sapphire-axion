@@ -58,3 +58,26 @@
 ### Pending in this worklog
 - Final CI build with the repaired config and vendor ABI gate.
 - Final ZIP validation, documentation numbers and checksums.
+
+## Final validation
+
+- Run `52738597580` built the kernel (432 modules, 0 CRC mismatches) but the
+  new vendor ABI gate failed with 459 "missing" symbols. Analysis showed all
+  459 are exported by other prebuilt vendor modules, not by the kernel.
+- Pulled device `/proc/kallsyms` (read-only) and separated built-in kernel
+  exports (2,622 imported symbols) from module-provided imports (1,077).
+  Added `device/vendor-kernel-abi-symbols.txt`; updated `verify-abi.sh`.
+- Final run `52743338362` succeeded: build, installer validation, 2,622/2,622
+  kernel ABI match, package validation, upload.
+- Downloaded the artifact (ZIP 31,129,437 bytes, 432 modules, 595 entries),
+  verified `SHA256SUMS`, re-checked vendor ABI from `Module.symvers`
+  (0 missing, 0 mismatch) and re-ran package validation locally.
+- Fixed report-format bugs in `scripts/validate-package.sh` (markdown
+  escaping, CAN built-in vs module list, firmware blob filter); the ZIP and
+  kernel hashes are unchanged.
+- Re-ran both real-device read-only repack dry runs with the final
+  40,880,640-byte Image: KernelSU Next `ksud` PASS, Magisk `magiskboot`
+  PASS. Temporary device files removed.
+- Wrote final reports, `SHA256SUMS` and copied the final ZIP into the repo.
+- Device flashing, actual manager/recovery install, boot and hardware tests
+  remain NOT TESTED.

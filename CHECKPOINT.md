@@ -5,49 +5,57 @@ Last updated: 2026-12-30
 ## Objective
 Build **Nethunter-Roains-Kernel** for Redmi Note 13 4G (`sapphire`) with the pinned 5.15.223 kernel baseline.
 
-## Kernel source baseline
-- Repository: The-Angel-Place-Sapphire/kernel_xiaomi_sapphire
-- Branch: lineage-23.2
-- Pinned commit: 9860b31beb0b5f4d31f4be0947aba256f3e63946
-- Target release: 5.15.223-g9860b31beb0b
+## Final state
 
-## Installer design on repair branch
-- Branch: `fix/abi-and-anykernel-sapphire`; main branch untouched.
-- One ZIP now has a dual installer design:
-  - Recovery: AnyKernel3 update-binary and `anykernel.sh`.
-  - Magisk app: Magisk module layout (`module.prop`, `customize.sh`); Magisk replaces update-binary with its module installer when installed from the app.
-  - KernelSU Next app: KernelSU module layout (`module.prop`, `customize.sh`); uses `ksud boot-patch` to replace the kernel while preserving the existing ramdisk/root.
-- Recovery path uses `BLOCK=boot; IS_SLOT_DEVICE=1; split_boot; flash_boot;`. The Redmi Note 13 4G split layout has the kernel in `boot` and generic ramdisk in `init_boot`; `dump_boot` aborts trying to unpack a nonexistent boot ramdisk. `write_boot` is not used because it invokes ramdisk repacking and optional generic partition flashing.
-- Manager-mode installer checks device codename and active slot, makes a stock boot backup, checks target block and output size, and fails closed when its repacker is unavailable.
-- Magisk manager path uses the installed Magisk arm64 `/data/adb/magisk/magiskboot`.
-- KernelSU manager path uses `ksud boot-patch --boot <active boot block> --kernel <Image> --flash --kmi android13-5.15 --no-install`.
-- Runtime modules are packaged under `system/lib/modules/<kernelrelease>` for manager module overlays. Recovery path currently flashes the kernel only; it does not install this module overlay.
-- Pinned AnyKernel3 update-binary patch for SukiSU was removed because its expected fallback pattern does not exist in the pinned upstream core.
-- Packaging checks verify the module metadata, `#MAGISK` marker, customize script syntax, AnyKernel3 payload, and kernel-release module tree.
-- The dual-mode ZIP has NOT yet passed a fresh GitHub Actions build or device-side tests. Do not call it verified/flashable until then.
+- Branch: `fix/abi-and-anykernel-sapphire`
+- Final CI run: `52743338362` (success, 2026-12-30), commit `10fbc04`
+- Artifact: `Nethunter-Roains-Kernel`
+- Final ZIP: `Nethunter-Roains-Kernel.zip`, 31,129,437 bytes (29.69 MiB)
+- ZIP SHA256: `4cc9a4a524258b64a605f8d528827556c85efc2272eb467b17ae95c7cdaa6d71`
+- Kernel release: `5.15.223-g9860b31beb0b`
+- Kernel `Image`: 40,880,640 bytes, SHA256
+  `64ef42e4204110ab811d5171214fa0183b654590ec6b2d32e8073446f4e06cf2`
+- Runtime modules in ZIP: 432; ZIP entries: 595
 
-## Known old CI result
-- Run: 52682843279 (success)
-- Artifact: Nethunter-Roains-Kernel (27.66 MiB inner ZIP)
-- 439 runtime modules packaged.
-- Internal module ABI checks passed; vendor ABI remains unverified.
-- This artifact predates all installer repairs. Its actual `anykernel.sh` called `dump_boot; write_boot;`, explaining the recovery abort on this split-boot device.
+## ABI result
 
-## Repair commits
-- `eb8817f`: corrected AnyKernel3 recovery path to `split_boot; flash_boot;`.
-- `318646c`: removed invalid SukiSU patch hook and updated packaging checks.
-- `48e38a4`: removed invalid SukiSU patch test from workflow.
-- `2471014`: added Magisk / KernelSU module metadata.
-- `2d0faeb`: added manager-mode kernel installer.
-- `56b3e75`: package dual-mode installer and runtime module overlay.
-- `872f932`: validate module metadata and recovery marker.
-- `248d886`: make manager installer fail closed and preserve boot backup.
-- A new Actions run has not yet been observed for these changes.
+- Config seeded from captured device `/proc/config.gz`; BTF and BTF_MODULES
+  kept enabled; ABI-changing options kept off.
+- 340 captured prebuilt modules (338 `vendor_dlkm` + 2 `system_dlkm`) import
+  3,699 unique symbols.
+- 2,622 of those imports are exported by the device kernel itself:
+  2,622/2,622 matched, 0 missing, 0 CRC mismatch.
+- 1,077 imports are supplied by other prebuilt modules; 618 are also exported
+  by this build and matched; 459 are not required from this kernel.
+- Reference `cfg80211.ko`: 197/197 imported CRCs match.
+- Built modules: 432; 16,559 built-module imported CRC entries match.
 
-## Remaining validation
-1. Run a fresh Actions build and inspect the complete logs and ZIP.
-2. Test Magisk app install, KernelSU Next app install, and OrangeFox install independently.
-3. Confirm stock boot backup and rollback procedure on-device.
-4. Obtain exact target-ROM vendor .ko files for vendor ABI CRC comparison.
-5. Validate wireless injection drivers and firmware on-device.
-6. Device-test boot, recovery, charging, Wi-Fi and module loading before stable release.
+## Installer design
+
+- Recovery: AnyKernel3 pinned; `BLOCK=boot; IS_SLOT_DEVICE=1; split_boot;
+  flash_boot;` with pre-write boot backup.
+- Magisk app: `module.prop` + `customize.sh`; validates image/device/slot,
+  backs up stock boot, uses `/data/adb/magisk/magiskboot` to replace only the
+  kernel in active `boot`.
+- KernelSU Next app: `customize.sh` uses
+  `ksud boot-patch --boot <active boot> --kernel Image --flash --kmi android13-5.15 --no-install`.
+- Runtime modules under `system/lib/modules/<kernelrelease>`.
+- `ROLLBACK.txt` included in the ZIP.
+- Real-device read-only repack dry runs with the final Image PASSED for both
+  KernelSU Next 3.4.2 and Magisk `magiskboot`.
+
+## Validation docs
+
+- `BUILD_REPORT.md`, `AUDIT_BEFORE_CHANGES.md`, `ABI_VALIDATION.md`,
+  `INSTALLER_VALIDATION.md`, `MODULE_INVENTORY.md`,
+  `FIRMWARE_INVENTORY.md`, `WORKLOG.md`, `SHA256SUMS`.
+
+## Remaining validation (NOT TESTED)
+
+1. Actual device flash and boot with the new kernel.
+2. Loading all prebuilt vendor/system modules on the new kernel.
+3. Actual Magisk app install (Magisk is not installed on the device).
+4. Actual KernelSU Next app install (no flash performed).
+5. Actual OrangeFox recovery install.
+6. Wi-Fi monitor mode/injection, external adapters, CAN, SDR, NFS and other
+   hardware tests.
