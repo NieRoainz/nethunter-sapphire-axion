@@ -11,40 +11,43 @@ Build **Nethunter-Roains-Kernel** for Redmi Note 13 4G (`sapphire`) with the pin
 - Pinned commit: 9860b31beb0b5f4d31f4be0947aba256f3e63946
 - Target release: 5.15.223-g9860b31beb0b
 
-## Repair branch
-- Branch: `fix/abi-and-anykernel-sapphire`
-- Main branch has not been modified.
-- Device uses split boot layout: kernel in `boot`, generic ramdisk in `init_boot`.
-- Recovery installer must call `split_boot; flash_boot;`. AnyKernel3's `dump_boot` attempts ramdisk extraction and aborts when boot has no ramdisk. `write_boot` also invokes ramdisk repacking and generic partition flashing; it is not the right boot-only operation here.
-- `BLOCK=boot` and `IS_SLOT_DEVICE=1` retain active-slot handling through AnyKernel3 partition resolution.
-- Current AnyKernel3 package is recovery-only. It is NOT yet a native Magisk Manager / KernelSU Manager module ZIP: it lacks the Magisk module installer layout (`module.prop`, `customize.sh`, `#MAGISK` updater-script), and KernelSU manager expects a module ZIP rather than AnyKernel3's recovery backend.
-- Removed the invalid SukiSU patch hook from packaging. Its expected fallback text does not exist in the pinned AnyKernel3 core; do not claim ksud support from that patch.
-- Current packaging checks assert the split-boot boot-only flash path and ZIP payload structure.
-- Build requires CONFIG_MODULES=y, CONFIG_MODVERSIONS=y and a non-empty Module.symvers.
-- CI checks built-module vermagic and imported symbol CRCs against this build's Module.symvers.
-- Vendor ABI is NOT certified until exact target-ROM vendor .ko reference modules are supplied and compared.
+## Installer design on repair branch
+- Branch: `fix/abi-and-anykernel-sapphire`; main branch untouched.
+- One ZIP now has a dual installer design:
+  - Recovery: AnyKernel3 update-binary and `anykernel.sh`.
+  - Magisk app: Magisk module layout (`module.prop`, `customize.sh`); Magisk replaces update-binary with its module installer when installed from the app.
+  - KernelSU Next app: KernelSU module layout (`module.prop`, `customize.sh`); uses `ksud boot-patch` to replace the kernel while preserving the existing ramdisk/root.
+- Recovery path uses `BLOCK=boot; IS_SLOT_DEVICE=1; split_boot; flash_boot;`. The Redmi Note 13 4G split layout has the kernel in `boot` and generic ramdisk in `init_boot`; `dump_boot` aborts trying to unpack a nonexistent boot ramdisk. `write_boot` is not used because it invokes ramdisk repacking and optional generic partition flashing.
+- Manager-mode installer checks device codename and active slot, makes a stock boot backup, checks target block and output size, and fails closed when its repacker is unavailable.
+- Magisk manager path uses the installed Magisk arm64 `/data/adb/magisk/magiskboot`.
+- KernelSU manager path uses `ksud boot-patch --boot <active boot block> --kernel <Image> --flash --kmi android13-5.15 --no-install`.
+- Runtime modules are packaged under `system/lib/modules/<kernelrelease>` for manager module overlays. Recovery path currently flashes the kernel only; it does not install this module overlay.
+- Pinned AnyKernel3 update-binary patch for SukiSU was removed because its expected fallback pattern does not exist in the pinned upstream core.
+- Packaging checks verify the module metadata, `#MAGISK` marker, customize script syntax, AnyKernel3 payload, and kernel-release module tree.
+- The dual-mode ZIP has NOT yet passed a fresh GitHub Actions build or device-side tests. Do not call it verified/flashable until then.
 
 ## Known old CI result
 - Run: 52682843279 (success)
-- Artifact: Nethunter-Roains-Kernel (27.66 MiB inner flash ZIP; outer downloaded artifact is larger)
+- Artifact: Nethunter-Roains-Kernel (27.66 MiB inner ZIP)
 - 439 runtime modules packaged.
-- Internal module ABI checks passed.
-- Vendor ABI remains unverified.
-- The artifact predates the split-boot repair and its actual `anykernel.sh` calls `dump_boot; write_boot;`, explaining the recovery abort on a boot partition with no ramdisk.
+- Internal module ABI checks passed; vendor ABI remains unverified.
+- This artifact predates all installer repairs. Its actual `anykernel.sh` called `dump_boot; write_boot;`, explaining the recovery abort on this split-boot device.
 
-## Changes on repair branch
-- `f07f96b`: initial split-boot proposal (superseded; used the wrong `write_boot` call).
-- `c8cb4ec`: packaging regression checks (superseded).
-- `eb8817f`: corrected recovery installer to `BLOCK=boot; split_boot; flash_boot;`.
-- `318646c`: removed the invalid SukiSU update-binary patch hook and updated packaging checks.
-- `48e38a4`: removed the invalid SukiSU patch test from the workflow.
-- A new successful Actions run has not yet been observed.
+## Repair commits
+- `eb8817f`: corrected AnyKernel3 recovery path to `split_boot; flash_boot;`.
+- `318646c`: removed invalid SukiSU patch hook and updated packaging checks.
+- `48e38a4`: removed invalid SukiSU patch test from workflow.
+- `2471014`: added Magisk / KernelSU module metadata.
+- `2d0faeb`: added manager-mode kernel installer.
+- `56b3e75`: package dual-mode installer and runtime module overlay.
+- `872f932`: validate module metadata and recovery marker.
+- `248d886`: make manager installer fail closed and preserve boot backup.
+- A new Actions run has not yet been observed for these changes.
 
-## Required remaining installer work
-1. Build a single multi-format ZIP with Magisk module installer support, KernelSU module ZIP support, and recovery installation support. The manager install path must flash the kernel image to the active boot partition, not merely stage a systemless module.
-2. Use a validated arm64 boot-image repacker in Magisk / recovery mode and the supported ksud path in KernelSU mode; create and verify a boot backup before writing.
-3. Test ZIP structure and shell syntax for all three entry paths in CI.
-4. Run a new Actions build and inspect its full logs and generated ZIP.
-5. Obtain exact target-ROM vendor .ko modules for vendor ABI CRC comparison.
-6. Validate wireless injection drivers and firmware on-device.
-7. Device-test boot, recovery, charging, Wi-Fi and module loading before stable release.
+## Remaining validation
+1. Run a fresh Actions build and inspect the complete logs and ZIP.
+2. Test Magisk app install, KernelSU Next app install, and OrangeFox install independently.
+3. Confirm stock boot backup and rollback procedure on-device.
+4. Obtain exact target-ROM vendor .ko files for vendor ABI CRC comparison.
+5. Validate wireless injection drivers and firmware on-device.
+6. Device-test boot, recovery, charging, Wi-Fi and module loading before stable release.
