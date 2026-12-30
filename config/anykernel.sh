@@ -23,15 +23,16 @@ supported.vendorpatchlevels=
 
 # Redmi Note 13 4G has a split boot layout:
 # boot contains the kernel; init_boot contains the generic ramdisk.
-# split_boot dumps and splits boot WITHOUT attempting ramdisk extraction.
-BLOCK=/dev/block/bootdevice/by-name/boot;
+# AnyKernel3 resolves BLOCK=boot to the active slot when IS_SLOT_DEVICE=1.
+BLOCK=boot;
 IS_SLOT_DEVICE=1;
 RAMDISK_COMPRESSION=auto;
 PATCH_VBMETA_FLAG=auto;
 
 . tools/ak3-core.sh;
 
-# Only replace the kernel payload. Do not call dump_boot (requires ramdisk)
-# or write_boot (repackages ramdisk and flashes optional generic partitions).
+# split_boot dumps/splits boot without attempting ramdisk extraction.
+# flash_boot rebuilds and writes only boot. Do NOT use dump_boot or
+# write_boot: this image has no ramdisk and no other partitions are staged.
 split_boot;
 flash_boot;
