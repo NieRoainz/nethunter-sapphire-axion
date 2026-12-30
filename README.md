@@ -27,9 +27,15 @@ kernel Image, Module.symvers, build log and ABI report.
 ## Installer and module safety
 
 The AnyKernel3 installer checks for the `sapphire` device before writing the
-boot partition. Built modules are deployed through AnyKernel3's systemless
-helper-module overlay under `/system/lib/modules`; the installer does not write
-to the read-only `/system_dlkm` or `/vendor_dlkm` partitions and does not replace
+boot partition. AnyKernel3 is pinned to commit
+`41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`. Built modules are staged through a
+systemless helper module under `/system/lib/modules`. The installer supports
+Magisk and KernelSU's existing detection path, plus a SukiSU/ksud-compatible
+path that detects `/data/adb/ksud` or `/data/adb/ksu/bin/ksud` and stages the
+helper in `/data/adb/modules_update/ak3-helper` for activation on reboot.
+This is a filesystem/installer integration, not proof that SukiSU is installed
+or that the ROM's module loader discovers this overlay. The installer does not
+write to the read-only `/system_dlkm` or `/vendor_dlkm` partitions or replace
 vendor modules. The external RTL8XXXU module is included for manual testing but
 is not auto-loaded because the ROM's Qualcomm WLAN driver is already active.
 Module deployment is not the same as successful module loading: each module
