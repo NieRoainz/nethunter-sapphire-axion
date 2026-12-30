@@ -1,22 +1,21 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 : "${KERNEL_SRC:?}"
 : "${WORK_DIR:?}"
 : "${CLANG_DIR:?}"
-OUT_DIR="${WORK_DIR}/out"
+OUT_DIR="${WORK_DIR}/out/dist"
 START=$(date +%s)
 export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-nethunter}"
 export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-github}"
 export PATH="${CLANG_DIR}/bin:$PATH"
-_CC="clang"
 MAKE_FLAGS=(
-  -j$(nproc)
-  O="${OUT_DIR}/dist"
+  -j"$(nproc)"
+  O="$OUT_DIR"
   ARCH=arm64
   SUBARCH=arm64
   LLVM=1
   LLVM_IAS=1
-  CC="$_CC"
+  CC=clang
   HOSTCC=clang
   HOSTCXX=clang++
   HOSTLD=ld.lld
@@ -29,55 +28,62 @@ MAKE_FLAGS=(
   CROSS_COMPILE=aarch64-linux-gnu-
   KBUILD_BUILD_USER="$KBUILD_BUILD_USER"
   KBUILD_BUILD_HOST="$KBUILD_BUILD_HOST"
+  LOCALVERSION=
 )
-MAKE_FLAGS+=(LOCALVERSION="")
-mkdir -p "${OUT_DIR}/dist"
+mkdir -p "$OUT_DIR"
 cd "$KERNEL_SRC"
-LOG="/tmp/build_sapphire.log"
-# Use the running device kernel config so vermagic and symbol CRCs match.
-# (Pulled from the device: /proc/config.gz -> device/config.gz)
-if [ -f "${WORK_DIR}/device/config.gz" ]; then
-  zcat "${WORK_DIR}/device/config.gz" > "${OUT_DIR}/dist/.config"
-  echo "[INFO] Seeded .config from device/config.gz"
+LOG="${WORK_DIR}/out/build.log"
+if [ -s "${WORK_DIR}/device/config.gz" ]; then
+  zcat "${WORK_DIR}/device/config.gz" > "$OUT_DIR/.config"
+  echo "[INFO] Seeded config from captured target-device /proc/config.gz"
 else
-  echo "[INFO] Building defconfig: vendor/sapphire_defconfig"
+  echo "[INFO] Building vendor/sapphire_defconfig"
   make "${MAKE_FLAGS[@]}" vendor/sapphire_defconfig
 fi
-# Enable important NetHunter options from config/nethunter.config
 CFG_FILE="${WORK_DIR}/config/nethunter.config"
 if [ -f "$CFG_FILE" ]; then
-  echo "[INFO] Applying NetHunter config from $CFG_FILE"
+  echo "[INFO] Applying NetHunter options"
   while IFS= read -r line; do
     line="${line%%#*}"
     case "$line" in
-      CONFIG_*=y) ./scripts/config --file "${OUT_DIR}/dist/.config" --enable "${line%=*}" ;;
-      CONFIG_*=m) ./scripts/config --file "${OUT_DIR}/dist/.config" --module "${line%=*}" ;;
-      CONFIG_*=n) ./scripts/config --file "${OUT_DIR}/dist/.config" --disable "${line%=*}" ;;
+      CONFIG_*=y) ./scripts/config --file "$OUT_DIR/.config" --enable "${line%=*}" ;;
+      CONFIG_*=m) ./scripts/config --file "$OUT_DIR/.config" --module "${line%=*}" ;;
+      CONFIG_*=n) ./scripts/config --file "$OUT_DIR/.config" --disable "${line%=*}" ;;
       CONFIG_*=*)
-        _val="${line#*=}"
-        if [[ "$_val" =~ ^[0-9]+$ ]]; then
-          ./scripts/config --file "${OUT_DIR}/dist/.config" --set-val "${line%%=*}" "$_val"
+        key="${line%%=*}"; value="${line#*=}"
+        if [[ "$value" =~ ^[0-9]+$ ]]; then
+          ./scripts/config --file "$OUT_DIR/.config" --set-val "$key" "$value"
         else
-          ./scripts/config --file "${OUT_DIR}/dist/.config" --set-str "${line%%=*}" "$_val"
+          ./scripts/config --file "$OUT_DIR/.config" --set-str "$key" "$value"
         fi
         ;;
     esac
   done < "$CFG_FILE"
 fi
 make "${MAKE_FLAGS[@]}" olddefconfig
-echo "[INFO] Building Image + modules..."
+for required in CONFIG_MODULES CONFIG_MODVERSIONS; do
+  grep -q "^$required=y$" "$OUT_DIR/.config" || {
+    echo "[FAIL] $required must remain enabled after olddefconfig"; exit 1;
+  }
+done
+echo "[INFO] Building Image and in-tree modules..."
 if ! make "${MAKE_FLAGS[@]}" Image modules 2>&1 | tee "$LOG"; then
-  echo "[FAIL] build failed:"; tail -100 "$LOG"; exit 1
+  echo "[FAIL] build failed"; tail -120 "$LOG"; exit 1
 fi
-if [ -f "${OUT_DIR}/dist/arch/arm64/boot/Image" ]; then
-  cp "${OUT_DIR}/dist/arch/arm64/boot/Image" "${OUT_DIR}/dist/Image"
-  echo "[OK] Image built"
-else
-  echo "[FAIL] Image not found"; exit 1
-fi
-echo "[INFO] Installing modules..."
-MODULES_OUT="${OUT_DIR}/modules"
-rm -rf "$MODULES_OUT"; mkdir -p "$MODULES_OUT"
+IMAGE_SRC="$OUT_DIR/arch/arm64/boot/Image"
+[ -s "$IMAGE_SRC" ] || { echo "[FAIL] Image not produced"; exit 1; }
+cp "$IMAGE_SRC" "$OUT_DIR/Image"
+[ -s "$OUT_DIR/Module.symvers" ] || {
+  echo "[FAIL] Module.symvers missing; cannot validate MODVERSIONS"; exit 1;
+}
+MODULES_OUT="${WORK_DIR}/out/modules"
+rm -rf "$MODULES_OUT"
+mkdir -p "$MODULES_OUT"
 make "${MAKE_FLAGS[@]}" INSTALL_MOD_PATH="$MODULES_OUT" INSTALL_MOD_STRIP=1 modules_install
+KREL="$(make -s "${MAKE_FLAGS[@]}" kernelrelease)"
+[ -d "$MODULES_OUT/lib/modules/$KREL" ] || {
+  echo "[FAIL] modules_install did not create lib/modules/$KREL"; exit 1;
+}
+echo "KERNEL_RELEASE=$KREL" >> "${GITHUB_ENV:-/dev/null}"
 DURATION=$(( $(date +%s) - START ))
-echo "✅ Build done in $((DURATION/60))m $((DURATION%60))s"
+echo "[OK] Kernel and modules built in $((DURATION/60))m $((DURATION%60))s"
