@@ -1,31 +1,34 @@
 # Session Checkpoint
 
-Last updated: 2026-12-27
+Last updated: 2026-12-29
 
 ## Objective
-Build a custom NetHunter kernel for Redmi Note 13 4G (sapphire) with AxionAOSP.
+Build a Kali NetHunter kernel for Redmi Note 13 4G (sapphire) with AxionAOSP, matching the device kernel ABI/CRC, with NetHunter and Docker support, the 5.15 wifi injection patch, and the display name "Nethunter-Roains-Kernel".
 
 ## Kernel source
 - Repo: The-Angel-Place-Sapphire/kernel_xiaomi_sapphire
-- Branch: lineage-23.2-7.3
-- Defconfig: arch/arm64/configs/vendor/sapphire_defconfig
+- Branch: lineage-23.2
+- Pinned commit: 9860b31beb0b5f4d31f4be0947aba256f3e63946
+- Device kernel: Linux 5.15.223-g9860b31beb0b
 
 ## Workflow
-- .github/workflows/build.yml + scripts/* (clone-source, setup-toolchain, build, pack-zip)
+- .github/workflows/build.yml + scripts/* (clone-source, apply-nethunter-patches, setup-toolchain, build, pack-zip)
 - Toolchain: neutron-clang-06092026
-- Latest run: 52078372912 (success, 20m44s), artifact nethunter-sapphire
-- Cancelled run: 52076891087 (used wrong repo)
+- NetHunter patches: https://github.com/NieRoainz/kali-nethunter-kernel-patches
+- Latest run: 52618472703 (success)
+- Artifact: Nethunter-Roains-Kernel (contains Nethunter-Roains-Kernel.zip and out/dist/Image)
 
 ## Device
-- Kernel: Linux 5.15.223-g9860b31beb0b (Android clang 20.0.0 r547379)
 - ROM: AxionAOSP / LineageOS 23.2
-- KSU 3.4.2 running; KSU_MODULE=sshserverpwd
-- SSH: dropbear on port 22, password auth enabled
+- SSH: sshpass -p kali ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 root@localhost
 
-## Blocked
-- SSH root password unknown (tried "kali" and "kalis" - both failed)
+## Status
+- vermagic matches device: 5.15.223-g9860b31beb0b SMP preempt mod_unload modversions aarch64
+- BTF disabled (pahole unavailable in CI)
+- .scmversion keeps vermagic clean
+- AnyKernel3 configured for sapphire (boot, slot device, no device check)
+- Config seeded from device/config.gz plus NetHunter and Docker options
 
 ## Next steps
-1. Get correct SSH username/password from user.
-2. Inspect device (KSU module config, kernel config) to align workflow.
-3. Update build.sh NetHunter config list if needed.
+- Test the flashable zip on the device.
+- Verify wifi injection and Docker functionality.
