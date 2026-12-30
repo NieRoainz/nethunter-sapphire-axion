@@ -82,13 +82,13 @@ Only one path runs in each environment. `init_boot`, `vendor_boot` and
 
 ## Final package check
 
-- Final ZIP: `Nethunter-Roains-Kernel.zip`, 31,129,437 bytes (29.69 MiB),
-  SHA256 `4cc9a4a524258b64a605f8d528827556c85efc2272eb467b17ae95c7cdaa6d71`.
-- 595 ZIP entries, 432 modules, no duplicate modules, all vermagic match.
+- Final ZIP: `Nethunter-Roains-Kernel.zip`, 31,137,044 bytes (29.69 MiB),
+  SHA256 `34bb7b84495dc99fa2a62d4876dd567c006068de97217a2270411aedbcaf945c`.
+- 601 ZIP entries, 432 modules, no duplicate modules, all vermagic match.
 - ZIP integrity, size limit, ARM64 Image magic, installer syntax,
   `#FLASHAFTERUPDATEV2` and `#MAGISK` markers, rollback file, firmware file:
   PASS.
-- CI run: `52743338362` (success).
+- CI run: `52755699179` (success).
 
 ## Overall status
 

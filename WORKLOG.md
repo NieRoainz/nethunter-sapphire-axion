@@ -81,3 +81,26 @@
 - Wrote final reports, `SHA256SUMS` and copied the final ZIP into the repo.
 - Device flashing, actual manager/recovery install, boot and hardware tests
   remain NOT TESTED.
+
+## Wi-Fi monitor mode and injection update
+
+- Inspected device `qca_cld3_wlan.ko` and its source in
+  `kernel_xiaomi_sapphire-modules`.
+- Tested `iw phy#0 interface add mon0 type monitor` on the live device:
+  driver returned `Adding monitor interface not supported` (no state change;
+  `wlan0` stayed connected).
+- Source shows monitor interface creation requires
+  `monitor_mode_concurrency=1` in `WCNSS_qcom_cfg.ini` (default is
+  no-support). Added `config/WCNSS_qcom_cfg.ini` with that line before the
+  `END` marker, packaged it at
+  `system/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini`, and added
+  `WIFI-MONITOR.txt`.
+- Final CI run `52755699179` succeeded: 432 modules, ABI 2,622/2,622 matched,
+  package validation PASS including the internal monitor overlay.
+- New ZIP: 31,137,044 bytes, 601 entries, SHA256
+  `34bb7b84495dc99fa2a62d4876dd567c006068de97217a2270411aedbcaf945c`.
+- Re-ran KernelSU Next `ksud` and Magisk `magiskboot` read-only repack dry
+  runs with the new Image: PASS; device files cleaned.
+- Internal monitor behavior with the overlay still needs a reboot/on-device
+  test. Internal packet injection is not available through the Qualcomm
+  driver. External adapter hardware testing remains pending.

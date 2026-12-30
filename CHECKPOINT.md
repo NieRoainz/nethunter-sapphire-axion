@@ -8,14 +8,14 @@ Build **Nethunter-Roains-Kernel** for Redmi Note 13 4G (`sapphire`) with the pin
 ## Final state
 
 - Branch: `fix/abi-and-anykernel-sapphire`
-- Final CI run: `52743338362` (success, 2026-12-30), commit `10fbc04`
+- Final CI run: `52755699179` (success, 2026-12-30), commit `446ade3`
 - Artifact: `Nethunter-Roains-Kernel`
-- Final ZIP: `Nethunter-Roains-Kernel.zip`, 31,129,437 bytes (29.69 MiB)
-- ZIP SHA256: `4cc9a4a524258b64a605f8d528827556c85efc2272eb467b17ae95c7cdaa6d71`
+- Final ZIP: `Nethunter-Roains-Kernel.zip`, 31,137,044 bytes (29.69 MiB)
+- ZIP SHA256: `34bb7b84495dc99fa2a62d4876dd567c006068de97217a2270411aedbcaf945c`
 - Kernel release: `5.15.223-g9860b31beb0b`
 - Kernel `Image`: 40,880,640 bytes, SHA256
-  `64ef42e4204110ab811d5171214fa0183b654590ec6b2d32e8073446f4e06cf2`
-- Runtime modules in ZIP: 432; ZIP entries: 595
+  `9c6333ae01fbdb3b912ed7b75e9e5d99e58e9df107eb31e873b1a72a22d210b2`
+- Runtime modules in ZIP: 432; ZIP entries: 601
 
 ## ABI result
 
@@ -48,7 +48,16 @@ Build **Nethunter-Roains-Kernel** for Redmi Note 13 4G (`sapphire`) with the pin
 
 - `BUILD_REPORT.md`, `AUDIT_BEFORE_CHANGES.md`, `ABI_VALIDATION.md`,
   `INSTALLER_VALIDATION.md`, `MODULE_INVENTORY.md`,
-  `FIRMWARE_INVENTORY.md`, `WORKLOG.md`, `SHA256SUMS`.
+  `FIRMWARE_INVENTORY.md`, `WIFI-MONITOR.txt`, `WORKLOG.md`, `SHA256SUMS`.
+
+## Wi-Fi monitor and injection
+
+- Internal WCN3988: module overlay ships WCNSS_qcom_cfg.ini with
+  monitor_mode_concurrency=1; managed mode normal; adding monitor disconnects
+  active STA. Internal injection not supported by Qualcomm driver.
+- External: RTL8188FU via rtl8xxxu with embedded firmware and mac80211
+  injection patch. Other chipsets need driver added.
+- WIFI-MONITOR.txt included in ZIP and repo root.
 
 ## Remaining validation (NOT TESTED)
 

@@ -75,7 +75,7 @@ from module-provided imports (1,077).
 
 ### Final CI result
 
-- Run `52743338362` (success, 2026-12-30), commit `10fbc04`.
+- Run `52755699179` (success, 2026-12-30), commit `446ade3`.
 - Built modules: 432; `Module.symvers`: 17,690 exported symbols;
   built-module imported CRC entries checked: 16,559, all match.
 - Kernel-exported symbols required: 2,622; matched: 2,622; missing: 0;
@@ -85,7 +85,7 @@ from module-provided imports (1,077).
 - Reference `cfg80211.ko`: 197/197 imported symbol CRCs match.
 - Downloaded `Module.symvers` was re-checked locally against the reference
   maps: same result (0 missing, 0 mismatch).
-- Full CI report: `out/abi-report.md` in artifact run `52743338362`.
+- Full CI report: `out/abi-report.md` in artifact run `52755699179`.
 - Note: CI run `52738597580` failed only because the first reference map
   expected module-provided symbols from the kernel. That was fixed before
   run `52743338362`; no CRC mismatches were ever reported.

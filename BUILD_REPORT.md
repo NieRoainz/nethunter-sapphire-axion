@@ -3,11 +3,11 @@
 ## Final CI build
 
 - Workflow: `Build Nethunter-Roains-Kernel (sapphire)`
-- Run: `52743338362` (success)
+- Run: `52755699179` (success)
 - Date: 2026-12-30
 - Branch: `fix/abi-and-anykernel-sapphire`
 - Commit: `10fbc04` (ABI gate fix)
-- Run link: https://github.com/NieRoainz/nethunter-sapphire-axion/actions/runs/52743338362
+- Run link: https://github.com/NieRoainz/nethunter-sapphire-axion/actions/runs/52755699179
 - Artifact name: `Nethunter-Roains-Kernel`
 - Kernel source: `The-Angel-Place-Sapphire/kernel_xiaomi_sapphire`,
   branch `lineage-23.2`, commit
@@ -19,13 +19,13 @@
 
 | File | Size | SHA256 |
 |---|---:|---|
-| `Nethunter-Roains-Kernel.zip` | 31,129,437 bytes (29.69 MiB) | `4cc9a4a524258b64a605f8d528827556c85efc2272eb467b17ae95c7cdaa6d71` |
-| `Image` (ARM64 kernel) | 40,880,640 bytes | `64ef42e4204110ab811d5171214fa0183b654590ec6b2d32e8073446f4e06cf2` |
+| `Nethunter-Roains-Kernel.zip` | 31,137,044 bytes (29.69 MiB) | `34bb7b84495dc99fa2a62d4876dd567c006068de97217a2270411aedbcaf945c` |
+| `Image` (ARM64 kernel) | 40,880,640 bytes | `9c6333ae01fbdb3b912ed7b75e9e5d99e58e9df107eb31e873b1a72a22d210b2` |
 | `Module.symvers` | 1,109,356 bytes | `38bdef7d493e4295acb92c9adc8ee6645500ad97ffd9842597313aa5dcb3cfb0` |
 
-The ZIP contains 595 entries and 432 runtime modules.
+The ZIP contains 601 entries and 432 runtime modules.
 
-## Build checks (all PASS in run 52743338362)
+## Build checks (all PASS in run 52755699179)
 
 - Clone pinned kernel source.
 - Apply pinned NetHunter Wi-Fi injection patch.
@@ -61,7 +61,7 @@ The ZIP contains 595 entries and 432 runtime modules.
 
 ## Post-CI artifact checks
 
-- Downloaded artifact from run `52743338362` and verified `SHA256SUMS`.
+- Downloaded artifact from run `52755699179` and verified `SHA256SUMS`.
 - Re-checked the downloaded `Module.symvers` against
   `device/vendor-abi-crcs.txt` and `device/vendor-kernel-abi-symbols.txt`:
   2,622/2,622 kernel symbols matched, 0 missing, 0 mismatch.
@@ -75,6 +75,21 @@ The ZIP contains 595 entries and 432 runtime modules.
   - Pinned AnyKernel3 `magiskboot` unpack/repack on a copy of the real
     `boot_a`: PASS, header v4, kernel replaced with 40,880,640-byte Image,
     ramdisk 0, output 134,217,728 bytes.
+
+## Wi-Fi monitor and injection scope
+
+- Internal Qualcomm WCN3988 (`qca_cld3_wlan`): the original device driver
+  refuses a monitor interface (`Adding monitor interface not supported`).
+  The package now overlays `/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini`
+  with `monitor_mode_concurrency=1` before its `END` marker for Magisk and
+  KernelSU Next manager installs. Managed mode stays normal. Adding a monitor
+  interface disconnects an active managed connection first. Internal packet
+  injection is not supported by the signed Qualcomm driver/firmware.
+- External USB Wi-Fi: RTL8188FU via pinned `rtl8xxxu.ko` with embedded
+  firmware, plus `mac80211.ko`/`cfg80211.ko` and the NetHunter mac80211
+  injection patch. Monitor mode and packet injection still need hardware
+  testing. Other adapter chipsets need their driver added.
+- `WIFI-MONITOR.txt` inside the ZIP gives commands and limits.
 
 ## Not tested
 
