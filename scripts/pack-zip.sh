@@ -36,8 +36,12 @@ ACTUAL_AK3_COMMIT="$(git -C "$AK_DIR" rev-parse HEAD)"
 }
 cp "$OUT_DIR/dist/Image" "$AK_DIR/Image"
 cp "$WORK_DIR/config/anykernel.sh" "$AK_DIR/anykernel.sh"
+cp "$WORK_DIR/config/module.prop" "$AK_DIR/module.prop"
+cp "$WORK_DIR/config/customize.sh" "$AK_DIR/customize.sh"
+printf '#MAGISK\n' > "$AK_DIR/META-INF/com/google/android/updater-script"
+sh -n "$AK_DIR/customize.sh"
 
-STAGE="$AK_DIR/modules/system/lib/modules/$KREL"
+STAGE="$AK_DIR/system/lib/modules/$KREL"
 mkdir -p "$STAGE"
 while IFS= read -r -d '' file; do
   rel="${file#"$MODROOT"/}"
@@ -65,12 +69,12 @@ rm -rf "$AK_DIR/.git"
 cd "$AK_DIR"
 zip -qr9 "$WORK_DIR/$ZIP_NAME" . -x '*/.git/*' '.git/*' '*.o' '*.a' '*.cmd' '*.d'
 unzip -t "$WORK_DIR/$ZIP_NAME" >/dev/null
-for required in anykernel.sh Image META-INF/com/google/android/update-binary tools/ak3-core.sh tools/magiskboot; do
+for required in anykernel.sh Image module.prop customize.sh META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script tools/ak3-core.sh tools/magiskboot system/lib/modules/$KREL/modules.dep; do
   unzip -Z1 "$WORK_DIR/$ZIP_NAME" | grep -Fxq "$required" || {
     echo "[FAIL] ZIP missing required installer payload: $required"; exit 1;
   }
 done
-unzip -Z1 "$WORK_DIR/$ZIP_NAME" | grep -Fq "modules/system/lib/modules/$KREL/" || {
+unzip -Z1 "$WORK_DIR/$ZIP_NAME" | grep -Fq "system/lib/modules/$KREL/" || {
   echo "[FAIL] ZIP missing kernel-release module directory"; exit 1;
 }
 
