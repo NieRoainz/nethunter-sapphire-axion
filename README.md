@@ -39,9 +39,13 @@ Backups and rollback instructions are in `ROLLBACK.txt` inside the ZIP.
 
 ## Vendor ABI safety
 
-The target device has 338 prebuilt `vendor_dlkm` modules that import 3,629
-unique symbols. `device/vendor-abi-crcs.txt` stores their expected CRCs, and
-CI fails the build if any exported symbol CRC differs.
+The target device has 340 captured prebuilt modules (338 `vendor_dlkm` +
+2 `system_dlkm`) that import 3,699 unique symbols. `device/vendor-abi-crcs.txt`
+stores their expected CRCs. `device/vendor-kernel-abi-symbols.txt` lists the
+2,622 of those imports that the device kernel itself exports; CI fails if any
+of them is missing or has a different CRC. Another 1,077 imports are supplied
+by other prebuilt modules on the device: 459 are not exported by this build,
+and 618 are also exported by this build and must match their CRC.
 
 BTF (`CONFIG_DEBUG_INFO_BTF` and `CONFIG_DEBUG_INFO_BTF_MODULES`) must stay
 enabled: disabling it changes `struct module` and the `module_layout` CRC.
