@@ -5,10 +5,10 @@
 properties() { '
 kernel.string=Nethunter-Roains-Kernel
 do.devicecheck=1
-# Keep automatic module installation disabled until the target ROM's
-# system_dlkm/vendor_dlkm layout and signing policy are validated.
-# Modules are packaged separately for audit; do not overwrite DLKM blindly.
-do.modules=0
+# Install the validated module bundle through AnyKernel3's systemless
+# helper-module path (/system/lib/modules); never write to read-only DLKM.
+# Hardware-sensitive RTL8XXXU is packaged but intentionally not auto-loaded.
+do.modules=1
 do.systemless=1
 do.cleanup=1
 do.cleanuponabort=0
