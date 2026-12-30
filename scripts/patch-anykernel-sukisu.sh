@@ -6,13 +6,16 @@ UPDATE_BINARY="${1:?usage: patch-anykernel-sukisu.sh <AnyKernel3 update-binary>}
 
 python3 - "$UPDATE_BINARY" <<'PY'
 from pathlib import Path
+import re
 import sys
 
 path = Path(sys.argv[1])
 text = path.read_text()
-
-needle = 'ui_print "Magisk/KernelSU installation not found. Skipped!";'
-replacement = '''elif [ -x /data/adb/ksud ] || [ -x /data/adb/ksu/bin/ksud ]; then
+pattern = re.compile(
+    r'(?m)^(?P<indent>[ \t]*)else[ \t]*\n'
+    r'[ \t]*ui_print "Magisk/KernelSU installation not found\. Skipped!";'
+)
+replacement = '''\\g<indent>elif [ -x /data/adb/ksud ] || [ -x /data/adb/ksu/bin/ksud ]; then
       # SukiSU-Ultra exposes the KernelSU-compatible ksud daemon and stages
       # helper modules through modules_update.
       ui_print " " "SukiSU/ksud detected; staging systemless kernel module...";
@@ -30,12 +33,9 @@ replacement = '''elif [ -x /data/adb/ksud ] || [ -x /data/adb/ksu/bin/ksud ]; th
       umask "$umask";
     else
       ui_print "Magisk/KernelSU/SukiSU installation not found. Skipped!";'''
-
-count = text.count(needle)
+text, count = pattern.subn(replacement, text, count=1)
 if count != 1:
-    raise SystemExit(f"[FAIL] Expected exactly one pinned AnyKernel3 fallback line; found {count}")
-text = text.replace(needle, replacement, 1)
-
+    raise SystemExit(f"[FAIL] Expected exactly one pinned AnyKernel3 fallback block; found {count}")
 required = [
     '[ -x /data/adb/ksud ]',
     '[ -x /data/adb/ksu/bin/ksud ]',
