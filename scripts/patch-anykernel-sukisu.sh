@@ -11,14 +11,10 @@ import sys
 path = Path(sys.argv[1])
 text = path.read_text()
 
-needle = '''    else
-      ui_print "Magisk/KernelSU installation not found. Skipped!";
-    fi;
-'''
-
-replacement = '''    elif [ -x /data/adb/ksud ] || [ -x /data/adb/ksu/bin/ksud ]; then
-      # SukiSU-Ultra exposes the KernelSU-compatible ksud daemon and uses
-      # /data/adb/modules_update for staged module activation.
+needle = 'ui_print "Magisk/KernelSU installation not found. Skipped!";'
+replacement = '''elif [ -x /data/adb/ksud ] || [ -x /data/adb/ksu/bin/ksud ]; then
+      # SukiSU-Ultra exposes the KernelSU-compatible ksud daemon and stages
+      # helper modules through modules_update.
       ui_print " " "SukiSU/ksud detected; staging systemless kernel module...";
       umask=$(umask);
       umask 022;
@@ -33,13 +29,11 @@ replacement = '''    elif [ -x /data/adb/ksud ] || [ -x /data/adb/ksu/bin/ksud ]
       /system/bin/chcon -hR "u:object_r:system_file:s0" "$moddir";
       umask "$umask";
     else
-      ui_print "Magisk/KernelSU/SukiSU installation not found. Skipped!";
-    fi;
-'''
+      ui_print "Magisk/KernelSU/SukiSU installation not found. Skipped!";'''
 
 count = text.count(needle)
 if count != 1:
-    raise SystemExit(f"[FAIL] Expected exactly one AnyKernel3 module-detection anchor; found {count}")
+    raise SystemExit(f"[FAIL] Expected exactly one pinned AnyKernel3 fallback line; found {count}")
 text = text.replace(needle, replacement, 1)
 
 required = [
@@ -51,7 +45,6 @@ required = [
 for token in required:
     if token not in text:
         raise SystemExit(f"[FAIL] SukiSU installer patch missing token: {token}")
-
 path.write_text(text)
 PY
 
