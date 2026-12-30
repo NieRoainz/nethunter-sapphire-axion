@@ -74,9 +74,10 @@ done
 } >> "$REPORT"
 
 # Full vendor-module ABI check. device/vendor-abi-crcs.txt contains every
-# symbol CRC imported by the 338 captured vendor_dlkm modules from the target
-# AxionAOSP ROM build. Every one of these symbols must exist in Module.symvers
-# with the same CRC, otherwise those prebuilt vendor modules cannot load.
+# symbol CRC imported by the 340 captured prebuilt modules from the target
+# AxionAOSP ROM build (338 vendor_dlkm + 2 system_dlkm). Every one of these
+# symbols must exist in Module.symvers with the same CRC, otherwise those
+# prebuilt modules cannot load.
 if [ ! -s "$VENDOR_CRCS" ]; then
   echo "[FAIL] vendor ABI reference map missing: $VENDOR_CRCS"; exit 1
 fi
@@ -103,12 +104,12 @@ if [ "$symbols_missing" -ne 0 ] || [ "$symbols_mismatch" -ne 0 ]; then
   exit 1
 fi
 {
-  echo "- Reference: device/vendor-abi-crcs.txt (338 captured vendor_dlkm modules)."
+  echo "- Reference: device/vendor-abi-crcs.txt (340 captured prebuilt modules: 338 vendor_dlkm + 2 system_dlkm)."
   echo "- Symbols checked: $symbols_total"
   echo "- Symbols matched: $symbols_ok"
   echo "- Missing symbols: $symbols_missing"
   echo "- CRC mismatches: $symbols_mismatch"
-  echo "- Result: PASS for all symbols imported by the 338 captured ROM vendor modules."
+  echo "- Result: PASS for all symbols imported by the 340 captured prebuilt ROM modules."
 } >> "$REPORT"
 
 # Also verify any captured reference .ko modules supplied in device/ (if present).

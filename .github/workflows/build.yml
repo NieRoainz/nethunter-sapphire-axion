@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - fix/abi-and-anykernel-sapphire
+    paths-ignore:
+      - '*.md'
+      - 'SHA256SUMS'
 
 permissions:
   contents: read
