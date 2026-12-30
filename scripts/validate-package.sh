@@ -12,6 +12,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 FAIL=0
 SYNTAX_FAIL=0
+MON_INI_OK=0
 note() { echo "[INFO] $*"; }
 fail() { echo "[FAIL] $*"; FAIL=1; }
 
@@ -53,6 +54,13 @@ if grep -q '^dump_boot;\|^write_boot;' "$TMP/pkg/anykernel.sh"; then
 fi
 [ -s "$TMP/pkg/ROLLBACK.txt" ] || fail "ROLLBACK.txt missing"
 [ -s "$TMP/pkg/FIRMWARE-INFO.txt" ] || fail "FIRMWARE-INFO.txt missing"
+[ -s "$TMP/pkg/WIFI-MONITOR.txt" ] || fail "WIFI-MONITOR.txt missing"
+MON_INI="$TMP/pkg/system/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini"
+if [ -s "$MON_INI" ] && grep -q '^monitor_mode_concurrency=1$' "$MON_INI"; then
+  MON_INI_OK=1
+else
+  fail "internal monitor overlay missing or missing monitor_mode_concurrency=1"
+fi
 
 note "Validating module inventory"
 MODSTAGE="$TMP/pkg/system/lib/modules/$KREL"
@@ -141,6 +149,7 @@ RTL_STRINGS="$(strings "$TMP/pkg/system/lib/modules/$KREL/extra/rtl8xxxu.ko" 2>/
   echo "- Duplicate modules: $([ -z "$DUP_KO" ] && echo none || echo "$DUP_KO")"
   echo "- Packaged modules: ${#KO_FILES[@]}"
   echo "- Required modules: $([ "$FAIL" -eq 0 ] && echo PASS || echo FAIL)"
+  echo "- Internal Wi-Fi monitor overlay: $([ "$MON_INI_OK" -eq 1 ] && echo PASS || echo FAIL)"
   echo "- Standalone firmware blobs: ${FW_FILES:-none}"
   echo
   echo "## Result"

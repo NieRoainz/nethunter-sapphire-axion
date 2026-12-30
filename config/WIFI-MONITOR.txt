@@ -1,0 +1,99 @@
+Nethunter-Roains-Kernel Wi-Fi monitor mode and injection notes
+=============================================================
+
+Device: Redmi Note 13 4G (sapphire)
+Kernel: 5.15.223-g9860b31beb0b
+
+
+1. Internal Wi-Fi (Qualcomm WCN3988, qca_cld3_wlan)
+--------------------------------------------------
+
+The stock Qualcomm driver supports managed, AP and monitor interface modes.
+It refuses a new monitor interface until monitor concurrency is enabled. This
+ZIP ships a config overlay at:
+
+  system/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini
+
+That file is the device config plus this line before its END marker:
+
+  monitor_mode_concurrency=1
+
+Install through the Magisk app or KernelSU Next app, then reboot. The manager
+overlays the file onto /vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini.
+Managed mode works normally.
+
+To create a monitor interface (use the iw binary in the Stryker/Kali rootfs):
+
+  iw dev
+  iw phy#0 interface add mon0 type monitor
+  iw dev mon0 set freq 2412
+  ip link set mon0 up
+
+If iw can resolve the phy name, "iw phy phy0 interface add mon0 type monitor"
+also works. Inside a chroot without /sys, use phy#0.
+
+When the Qualcomm driver adds a monitor interface while Wi-Fi is connected,
+it disconnects the managed station first. This is its "STA scan + monitor"
+concurrency behavior, not a kernel bug. After capture:
+
+  ip link set mon0 down
+  iw dev mon0 del
+
+Then reconnect Wi-Fi. Managed mode and monitor mode are used one at a time
+for connected traffic on this driver.
+
+Internal packet injection is not supported by the signed Qualcomm vendor
+driver and firmware. The monitor interface is for capture only.
+
+
+2. External USB Wi-Fi adapter (RTL8188FU / rtl8xxxu)
+----------------------------------------------------
+
+This ZIP includes mac80211, cfg80211 and the pinned external rtl8xxxu driver
+with embedded RTL8188FU firmware. The NetHunter mac80211 injection patch is
+applied to the kernel.
+
+The device's stock Qualcomm Wi-Fi already loads cfg80211. Load the extra
+modules from the module-overlay tree:
+
+  MODROOT=/system/lib/modules/5.15.223-g9860b31beb0b
+  insmod $MODROOT/kernel/net/mac80211/mac80211.ko
+  insmod $MODROOT/extra/rtl8xxxu.ko
+
+Plug in the USB adapter and check the new interface (usually wlan1):
+
+  iw dev
+
+Monitor mode and injection (example interface wlan1):
+
+  ip link set wlan1 down
+  iw dev wlan1 set type monitor
+  ip link set wlan1 up
+  iw dev wlan1 set freq 2412
+
+  # Capture:
+  tcpdump -i wlan1 -n
+
+  # Injection (examples):
+  aireplay-ng --test wlan1
+  # or send a raw frame from Scapy with RadioTap header on wlan1.
+
+Some mac80211 drivers allow a monitor interface beside a managed interface:
+
+  iw phy#1 interface add mon1 type monitor
+  ip link set mon1 up
+  iw dev mon1 set freq 2412
+
+If the adapter does not allow this, use standalone monitor mode as above.
+
+Other external chipsets are not included yet. Current conf allows RTL8188FU.
+Tell the builder the exact adapter chipset (for example RTL8812AU, RTL88x2BU,
+MT7601U or AR9271) to add its driver.
+
+
+3. Limits
+---------
+
+- Monitor mode and injection cannot be proven without hardware testing.
+- Internal injection is not available through the closed Qualcomm driver.
+- Do not use injection on networks you do not own or have permission to test.

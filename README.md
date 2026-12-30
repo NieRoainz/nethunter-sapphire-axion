@@ -62,6 +62,22 @@ The RTL8188FU firmware is embedded in `rtl8xxxu.ko`. Enabling options is not
 proof of hardware function: monitor mode, packet injection, CAN, SDR and
 external adapters still need device hardware testing.
 
+## Wi-Fi monitor mode and injection
+
+- **Internal Wi-Fi (Qualcomm WCN3988 / `qca_cld3_wlan`):** the vendor driver
+  supports managed, AP and monitor interface modes. It requires
+  `monitor_mode_concurrency=1` in
+  `/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini`. The manager ZIP now
+  overlays a copy of that file with this option. Adding a monitor interface
+  disconnects an active managed connection first. Internal packet injection
+  is not supported by the signed Qualcomm driver and firmware.
+- **External USB Wi-Fi (RTL8188FU / `rtl8xxxu`):** `mac80211`, `cfg80211` and
+  the pinned RTL8188FU driver with embedded firmware are in the ZIP, together
+  with the NetHunter mac80211 injection patch. Monitor mode and packet
+  injection need hardware testing. Other adapter chipsets need their driver
+  added.
+- See `WIFI-MONITOR.txt` inside the ZIP for commands and limits.
+
 ## Flashing warning
 
 Experimental build. Device flashing and recovery tests are still pending.

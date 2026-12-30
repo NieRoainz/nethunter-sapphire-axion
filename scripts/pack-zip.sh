@@ -44,6 +44,14 @@ cp "$WORK_DIR/config/anykernel.sh" "$AK_DIR/anykernel.sh"
 cp "$WORK_DIR/config/module.prop" "$AK_DIR/module.prop"
 cp "$WORK_DIR/config/customize.sh" "$AK_DIR/customize.sh"
 cp "$WORK_DIR/config/ROLLBACK.txt" "$AK_DIR/ROLLBACK.txt"
+cp "$WORK_DIR/config/WIFI-MONITOR.txt" "$AK_DIR/WIFI-MONITOR.txt"
+# Manager module overlay: enable internal Qualcomm monitor interface creation.
+VENDOR_INI_DIR="$AK_DIR/system/vendor/firmware/wlan/qca_cld"
+mkdir -p "$VENDOR_INI_DIR"
+cp "$WORK_DIR/config/WCNSS_qcom_cfg.ini" "$VENDOR_INI_DIR/WCNSS_qcom_cfg.ini"
+grep -q '^monitor_mode_concurrency=1$' "$VENDOR_INI_DIR/WCNSS_qcom_cfg.ini" || {
+  echo "[FAIL] internal monitor config missing monitor_mode_concurrency=1"; exit 1
+}
 sh -n "$AK_DIR/customize.sh"
 grep -Fxq "id=nethunter_roains_kernel" "$AK_DIR/module.prop"
 
@@ -87,6 +95,7 @@ fi
   echo "Bundled runtime modules: $KO_COUNT"
   echo "Installer: AnyKernel3 recovery path; boot-only kernel image; init_boot ramdisk preserved"
   echo "Manager installers: Magisk customize.sh path; KernelSU Next customize.sh path"
+  echo "Internal Wi-Fi monitor overlay: system/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini"
   echo "ABI report: see out/abi-report.md in the GitHub Actions artifact"
 } > "$AK_DIR/MODULE-BUNDLE-INFO.txt"
 
@@ -110,6 +119,7 @@ if grep -Eq '^(\.github/|README\.md$|patch/|ramdisk/|modules/)' <<< "$ZIP_CONTEN
   echo "[FAIL] ZIP contains obsolete AnyKernel3 template files"; exit 1
 fi
 for required in anykernel.sh Image module.prop customize.sh ROLLBACK.txt FIRMWARE-INFO.txt \
+  WIFI-MONITOR.txt system/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini \
   META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script \
   tools/ak3-core.sh tools/magiskboot "system/lib/modules/$KREL/modules.dep" \
   "system/lib/modules/$KREL/extra/rtl8xxxu.ko" "system/lib/modules/$KREL/kernel/net/wireless/cfg80211.ko"; do

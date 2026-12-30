@@ -20,6 +20,8 @@ grep -q '^do.modules=0' "$ROOT/config/anykernel.sh"
 grep -Fxq 'id=nethunter_roains_kernel' "$ROOT/config/module.prop"
 grep -q '^name=Nethunter-Roains-Kernel$' "$ROOT/config/module.prop"
 grep -q '^version=5.15.223-g9860b31beb0b$' "$ROOT/config/module.prop"
+grep -q '^monitor_mode_concurrency=1$' "$ROOT/config/WCNSS_qcom_cfg.ini"
+[ -s "$ROOT/config/WIFI-MONITOR.txt" ]
 echo "[PASS] Installer script static checks"
 
 make_modpath() {
