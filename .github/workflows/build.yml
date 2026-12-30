@@ -30,6 +30,9 @@ jobs:
           sudo apt-get install -y -qq git curl zip unzip aria2 zstd make gcc bc libssl-dev \
             libncurses-dev bison flex python3 device-tree-compiler libelf-dev kmod
 
+      - name: Test SukiSU AnyKernel installer patch
+        run: bash scripts/test-anykernel-sukisu.sh
+
       - name: Clone pinned kernel source
         run: bash scripts/clone-source.sh
 
