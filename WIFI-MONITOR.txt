@@ -46,12 +46,22 @@ Internal packet injection is not supported by the signed Qualcomm vendor
 driver and firmware. The monitor interface is for capture only.
 
 
-2. External USB Wi-Fi adapter (RTL8188FU / rtl8xxxu)
-----------------------------------------------------
+2. External USB Wi-Fi adapter (RTL8188FU / RTL8188FTV / rtl8xxxu)
+----------------------------------------------------------------
 
 This ZIP includes mac80211, cfg80211 and the pinned external rtl8xxxu driver
 with embedded RTL8188FU firmware. The NetHunter mac80211 injection patch is
-applied to the kernel.
+applied to the kernel. RTL8188FU and RTL8188FTV adapters use USB ID
+0bda:f179; both bind to rtl8xxxu. FTV hardware does not support 40 MHz
+bandwidth, so use 20 MHz.
+
+The driver has a power-on retry loop for adapters that are slow to become
+ready right after USB plug-in.
+
+Device test result with this ZIP's release modules on the stock kernel:
+monitor mode and packet injection PASS with an RTL8188FU rev B adapter
+(0bda:f179). tcpdump captured 802.11 frames, and aireplay-ng --test
+reported "Injection is working!".
 
 The device's stock Qualcomm Wi-Fi already loads cfg80211. Load the extra
 modules from the module-overlay tree:
@@ -86,14 +96,18 @@ Some mac80211 drivers allow a monitor interface beside a managed interface:
 
 If the adapter does not allow this, use standalone monitor mode as above.
 
-Other external chipsets are not included yet. Current conf allows RTL8188FU.
-Tell the builder the exact adapter chipset (for example RTL8812AU, RTL88x2BU,
-MT7601U or AR9271) to add its driver.
+Other external chipsets are not included yet. Current build covers RTL8188FU
+and RTL8188FTV (USB ID 0bda:f179). Tell the builder the exact adapter chipset
+(for example RTL8812AU, RTL88x2BU, MT7601U or AR9271) to add its driver.
 
 
 3. Limits
 ---------
 
-- Monitor mode and injection cannot be proven without hardware testing.
-- Internal injection is not available through the closed Qualcomm driver.
+- External RTL8188FU monitor mode and injection are verified on the device
+  with the release modules and the stock kernel.
+- Internal monitor mode is configured by the ZIP overlay but still needs a
+  manager install and reboot to test on the device.
+- Internal injection is not available through the signed Qualcomm driver and
+  firmware. Only the external adapter supports injection.
 - Do not use injection on networks you do not own or have permission to test.

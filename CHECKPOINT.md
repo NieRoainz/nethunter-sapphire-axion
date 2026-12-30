@@ -54,10 +54,14 @@ Build **Nethunter-Roains-Kernel** for Redmi Note 13 4G (`sapphire`) with the pin
 
 - Internal WCN3988: module overlay ships WCNSS_qcom_cfg.ini with
   monitor_mode_concurrency=1; managed mode normal; adding monitor disconnects
-  active STA. Internal injection not supported by Qualcomm driver.
-- External: RTL8188FU via rtl8xxxu with embedded firmware and mac80211
-  injection patch. Other chipsets need driver added.
-- WIFI-MONITOR.txt included in ZIP and repo root.
+  active STA. Internal injection not supported by Qualcomm driver. Overlay
+  not yet tested on device (no flash/reboot).
+- External RTL8188FU/RTL8188FTV (0bda:f179): on-device test with release
+  modules on stock kernel PASSED monitor capture and injection
+  (`aireplay-ng --test`: `Injection is working!`). Power-on retry patch added
+  to build. FTV uses 20 MHz only.
+- `WIFI-MONITOR.txt` included in ZIP and repo root; `HARDWARE_TEST.md` has
+  the test evidence.
 
 ## Remaining validation (NOT TESTED)
 
@@ -66,5 +70,6 @@ Build **Nethunter-Roains-Kernel** for Redmi Note 13 4G (`sapphire`) with the pin
 3. Actual Magisk app install (Magisk is not installed on the device).
 4. Actual KernelSU Next app install (no flash performed).
 5. Actual OrangeFox recovery install.
-6. Wi-Fi monitor mode/injection, external adapters, CAN, SDR, NFS and other
-   hardware tests.
+6. Internal Wi-Fi monitor mode after manager install + reboot.
+7. On-device test with the new flashed kernel and power-on retry path.
+8. CAN, SDR, NFS, Bluetooth and USB gadget hardware tests.

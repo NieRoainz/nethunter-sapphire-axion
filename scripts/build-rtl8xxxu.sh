@@ -57,6 +57,20 @@ grep -q 'rtl8188fufw_fw.h' "$DRIVER_DIR/rtl8xxxu_core.c" || {
   echo "[FAIL] RTL8188FU firmware is not embedded in the pinned driver source"; exit 1;
 }
 
+PATCH_FILE="$WORK_DIR/patches/rtl8xxxu-power-on-retry.patch"
+[ -s "$PATCH_FILE" ] || {
+  echo "[FAIL] RTL8188FU power-on retry patch missing"; exit 1;
+}
+if git -C "$SRC_ROOT" apply --reverse --check "$PATCH_FILE" >/dev/null 2>&1; then
+  echo "[INFO] RTL8188FU power-on retry patch already applied"
+else
+  git -C "$SRC_ROOT" apply "$PATCH_FILE"
+  echo "[OK] Applied RTL8188FU power-on retry patch"
+fi
+grep -q 'RTL8188FU power-on retry' "$DRIVER_DIR/rtl8xxxu_8188f.c" || {
+  echo "[FAIL] RTL8188FU power-on retry patch not present"; exit 1;
+}
+
 KREL="$(make -s "${MAKE_FLAGS[@]}" kernelrelease)"
 echo "[INFO] Building pinned RTL8XXXU/RTL8188FU driver for $KREL"
 make "${MAKE_FLAGS[@]}" M="$DRIVER_DIR" modules
@@ -75,4 +89,4 @@ case "$VERMAGIC" in
 esac
 depmod -b "$MODULES_OUT" "$KREL"
 echo "[OK] Built and staged rtl8xxxu.ko from $DRIVER_COMMIT"
-echo "[INFO] Module is packaged only; automatic loading remains disabled pending device testing."
+echo "[INFO] Module is packaged; automatic loading remains disabled. Load manually per WIFI-MONITOR.txt."

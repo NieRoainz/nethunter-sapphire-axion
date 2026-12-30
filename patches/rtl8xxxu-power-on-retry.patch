@@ -1,0 +1,28 @@
+--- a/driver/rtl8xxxu_8188f.c
++++ b/driver/rtl8xxxu_8188f.c
+@@ -1515,11 +1515,20 @@
+ static int rtl8188fu_power_on(struct rtl8xxxu_priv *priv)
+ {
+ 	u16 val16;
+-	int ret;
+-
+-	rtl8188f_disabled_to_emu(priv);
+-
+-	ret = rtl8188f_emu_to_active(priv);
++	int ret, attempt;
++
++	for (attempt = 0; attempt < 8; attempt++) {
++		rtl8188f_disabled_to_emu(priv);
++		ret = rtl8188f_emu_to_active(priv);
++		if (!ret)
++			break;
++		if (attempt + 1 < 8) {
++			dev_info(&priv->udev->dev,
++				 "RTL8188FU power-on retry %d after error %d\n",
++				 attempt + 1, ret);
++			msleep(200);
++		}
++	}
+ 	if (ret)
+ 		goto exit;
+ 

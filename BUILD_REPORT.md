@@ -6,7 +6,7 @@
 - Run: `52755699179` (success)
 - Date: 2026-12-30
 - Branch: `fix/abi-and-anykernel-sapphire`
-- Commit: `10fbc04` (ABI gate fix)
+- Commit: `446ade3` (Wi-Fi monitor overlay and external injection guide)
 - Run link: https://github.com/NieRoainz/nethunter-sapphire-axion/actions/runs/52755699179
 - Artifact name: `Nethunter-Roains-Kernel`
 - Kernel source: `The-Angel-Place-Sapphire/kernel_xiaomi_sapphire`,
@@ -85,21 +85,28 @@ The ZIP contains 601 entries and 432 runtime modules.
   KernelSU Next manager installs. Managed mode stays normal. Adding a monitor
   interface disconnects an active managed connection first. Internal packet
   injection is not supported by the signed Qualcomm driver/firmware.
-- External USB Wi-Fi: RTL8188FU via pinned `rtl8xxxu.ko` with embedded
-  firmware, plus `mac80211.ko`/`cfg80211.ko` and the NetHunter mac80211
-  injection patch. Monitor mode and packet injection still need hardware
-  testing. Other adapter chipsets need their driver added.
+- External USB Wi-Fi: RTL8188FU/RTL8188FTV (USB ID `0bda:f179`) via pinned
+  `rtl8xxxu.ko` with embedded firmware, plus `mac80211.ko`/`cfg80211.ko`,
+  the NetHunter mac80211 injection patch, and a power-on retry patch.
+  On-device test with the release modules on the stock kernel PASSED for
+  monitor capture and packet injection (`aireplay-ng --test` reported
+  `Injection is working!`). See `HARDWARE_TEST.md`.
+- Internal monitor overlay is packaged but not yet tested after manager
+  install and reboot. Internal injection is not supported by the Qualcomm
+  driver. Other adapter chipsets need their driver added.
 - `WIFI-MONITOR.txt` inside the ZIP gives commands and limits.
 
 ## Not tested
 
 - Actual device flash and boot with the new kernel.
+- External Wi-Fi monitor/injection on the flashed new kernel (the adapter test
+  used the stock kernel with the release modules).
 - Loading all 338 `vendor_dlkm` + 2 `system_dlkm` modules on the new kernel.
 - Actual Magisk app install (Magisk is not installed on the device).
 - Actual KernelSU Next app install (no flash performed).
 - Actual OrangeFox recovery install.
-- Hardware tests for Wi-Fi monitor mode/injection, external adapters, CAN,
-  SDR, NFS, Bluetooth and USB gadget.
+- Internal Wi-Fi monitor mode after installing the overlay and rebooting.
+- Hardware tests for CAN, SDR, NFS, Bluetooth and USB gadget.
 
 The ZIP is a validated build artifact, not a device-tested release. Keep the
 stock boot backup before flashing.

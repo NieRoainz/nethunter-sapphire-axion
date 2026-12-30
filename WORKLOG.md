@@ -104,3 +104,23 @@
 - Internal monitor behavior with the overlay still needs a reboot/on-device
   test. Internal packet injection is not available through the Qualcomm
   driver. External adapter hardware testing remains pending.
+
+## External adapter on-device test and power-on retry
+
+- Loaded release `mac80211.ko` + `rtl8xxxu.ko` from run `52755699179` on the
+  stock kernel (no flash). Realtek `0bda:f179` RTL8188FU rev B detected;
+  `wlan1` created.
+- Monitor mode PASS: `wlan1` switched to monitor, channel 1 (2412 MHz);
+  tcpdump captured 802.11 frames.
+- Injection PASS: `aireplay-ng --test --ignore-negative-one` on channel 11
+  reported `Injection is working!` (27/30 = 90%); Scapy wildcard probe
+  requests from a spoofed MAC got 15 probe responses.
+- First probe at initial plug-in failed once with `Failed power on` (-16);
+  USB re-enumeration then succeeded. Added `patches/rtl8xxxu-power-on-retry.patch`
+  (8 attempts, 200 ms sleep between retries), applied by
+  `scripts/build-rtl8xxxu.sh`; patch applies cleanly to pinned commit and
+  compiled locally with matching vermagic.
+- Updated `config/WIFI-MONITOR.txt`, root `WIFI-MONITOR.txt`, README and
+  added `HARDWARE_TEST.md`.
+- Internal monitor overlay remains untested until manager install + reboot.
+  Internal injection is not supported by the Qualcomm driver/firmware.

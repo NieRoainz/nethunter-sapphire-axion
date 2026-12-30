@@ -71,12 +71,18 @@ external adapters still need device hardware testing.
   overlays a copy of that file with this option. Adding a monitor interface
   disconnects an active managed connection first. Internal packet injection
   is not supported by the signed Qualcomm driver and firmware.
-- **External USB Wi-Fi (RTL8188FU / `rtl8xxxu`):** `mac80211`, `cfg80211` and
-  the pinned RTL8188FU driver with embedded firmware are in the ZIP, together
-  with the NetHunter mac80211 injection patch. Monitor mode and packet
-  injection need hardware testing. Other adapter chipsets need their driver
-  added.
-- See `WIFI-MONITOR.txt` inside the ZIP for commands and limits.
+- **External USB Wi-Fi (RTL8188FU / RTL8188FTV, USB ID `0bda:f179`):**
+  `mac80211`, `cfg80211` and the pinned RTL8188FU driver with embedded
+  firmware are in the ZIP, together with the NetHunter mac80211 injection
+  patch and a power-on retry patch. On-device test with the release modules
+  on the stock kernel: monitor mode capture PASS and packet injection PASS
+  (`aireplay-ng --test` reported `Injection is working!`). FTV hardware uses
+  20 MHz only. Other adapter chipsets need their driver added.
+- Internal monitor mode with the overlay is not yet tested after manager
+  install and reboot. Internal injection is not possible with the Qualcomm
+  driver.
+- See `WIFI-MONITOR.txt` inside the ZIP and `HARDWARE_TEST.md` for commands,
+  evidence and limits.
 
 ## Flashing warning
 
