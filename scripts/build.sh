@@ -7,8 +7,6 @@ OUT_DIR="${WORK_DIR}/out/dist"
 START=$(date +%s)
 export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-nethunter}"
 export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-github}"
-# Force compile.h regeneration so the patched UTS_VERSION takes effect.
-export KBUILD_BUILD_TIMESTAMP="${KBUILD_BUILD_TIMESTAMP:-Nethunter-Roains-Kernel}"
 export PATH="${CLANG_DIR}/bin:$PATH"
 MAKE_FLAGS=(
   -j"$(nproc)"
@@ -38,7 +36,13 @@ cd "$KERNEL_SRC"
 # Only UTS_VERSION changes; UTS_RELEASE stays unchanged so vendor module
 # vermagic remains compatible with the device's prebuilt modules.
 if [ -f "$KERNEL_SRC/scripts/mkcompile_h" ]; then
-  sed -i 's/^UTS_VERSION=.*/UTS_VERSION="Nethunter-Roains-Kernel"/' "$KERNEL_SRC/scripts/mkcompile_h"
+  sed -i -e 's/^UTS_VERSION=.*/UTS_VERSION="Nethunter-Roains-Kernel"/' \
+         -e 's|^UTS_VERSION="\$(echo \$UTS_VERSION.*|UTS_VERSION="Nethunter-Roains-Kernel"|' \
+    "$KERNEL_SRC/scripts/mkcompile_h"
+  grep -q '^UTS_VERSION="Nethunter-Roains-Kernel"$' "$KERNEL_SRC/scripts/mkcompile_h" || {
+    echo "[FAIL] Could not set UTS_VERSION in scripts/mkcompile_h"; exit 1; }
+  grep -q 'UTS_VERSION="\$(echo' "$KERNEL_SRC/scripts/mkcompile_h" && {
+    echo "[FAIL] mkcompile_h still overwrites UTS_VERSION"; exit 1; }
 fi
 LOG="${WORK_DIR}/out/build.log"
 if [ -s "${WORK_DIR}/device/config.gz" ]; then
@@ -104,6 +108,8 @@ if ! make "${MAKE_FLAGS[@]}" Image modules 2>&1 | tee "$LOG"; then
 fi
 IMAGE_SRC="$OUT_DIR/arch/arm64/boot/Image"
 [ -s "$IMAGE_SRC" ] || { echo "[FAIL] Image not produced"; exit 1; }
+grep -q 'Nethunter-Roains-Kernel' "$OUT_DIR/include/generated/compile.h" || {
+  echo "[FAIL] kernel version display string was not applied"; exit 1; }
 cp "$IMAGE_SRC" "$OUT_DIR/Image"
 [ -s "$OUT_DIR/Module.symvers" ] || {
   echo "[FAIL] Module.symvers missing; cannot validate MODVERSIONS"; exit 1;
