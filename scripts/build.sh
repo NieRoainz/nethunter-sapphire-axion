@@ -100,6 +100,8 @@ KREL="$(make -s "${MAKE_FLAGS[@]}" kernelrelease)"
 [ -d "$MODULES_OUT/lib/modules/$KREL" ] || {
   echo "[FAIL] modules_install did not create lib/modules/$KREL"; exit 1;
 }
+echo "[INFO] Building pinned external RTL8188FU/rtl8xxxu driver..."
+bash "$WORK_DIR/scripts/build-rtl8xxxu.sh"
 echo "KERNEL_RELEASE=$KREL" >> "${GITHUB_ENV:-/dev/null}"
 DURATION=$(( $(date +%s) - START ))
 echo "[OK] Kernel and modules built in $((DURATION/60))m $((DURATION%60))s"
