@@ -2,6 +2,9 @@ name: "Build Nethunter-Roains-Kernel (sapphire)"
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/abi-and-anykernel-sapphire
 
 permissions:
   contents: read
