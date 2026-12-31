@@ -102,7 +102,9 @@ fw_path="$(find_firmware || true)"
 if [ -n "$fw_path" ]; then
   echo "[OK] Firmware found: $fw_path"
   if [ ! -s /lib/firmware/rtlwifi/rtl8188fufw.bin ]; then
-    mkdir -p /lib/firmware/rtlwifi
+    # /lib may be read-only on Android; ignore failures since the firmware is
+    # embedded in rtl8xxxu.ko.
+    mkdir -p /lib/firmware/rtlwifi 2>/dev/null || true
     cp -f "$fw_path" /lib/firmware/rtlwifi/rtl8188fufw.bin 2>/dev/null || true
   fi
 else
