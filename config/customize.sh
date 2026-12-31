@@ -127,6 +127,12 @@ else
 fi
 
 ui_print "- Kernel image installed to $BOOTDEV"
+# Copy RTL8188FTV module to /sdcard for manual loading
+RTL_MODULE="$(find "$MODPATH" -name 'rtl8xxxu.ko' 2>/dev/null | head -n1)"
+if [ -n "$RTL_MODULE" ]; then
+  mkdir -p /sdcard 2>/dev/null
+  cp "$RTL_MODULE" /sdcard/rtl8188fu.ko 2>/dev/null && ui_print "- RTL8188FTV module copied to /sdcard/rtl8188fu.ko" || ui_print "- RTL8188FTV module copy to /sdcard failed"
+fi
 ui_print "- Stock boot backup: $BACKUP"
 ui_print "- Rollback: dd if=$BACKUP of=$BOOTDEV (root shell or recovery)"
 ui_print "- Do not wipe the boot backup until the device boots and works."

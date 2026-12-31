@@ -45,6 +45,8 @@ cp "$WORK_DIR/config/module.prop" "$AK_DIR/module.prop"
 cp "$WORK_DIR/config/customize.sh" "$AK_DIR/customize.sh"
 cp "$WORK_DIR/config/ROLLBACK.txt" "$AK_DIR/ROLLBACK.txt"
 cp "$WORK_DIR/config/WIFI-MONITOR.txt" "$AK_DIR/WIFI-MONITOR.txt"
+# Also include RTL8188FTV module at ZIP root for /sdcard access
+cp "$STAGE/extra/rtl8xxxu.ko" "$AK_DIR/rtl8188fu.ko" 2>/dev/null || true
 # Manager module overlay: enable internal Qualcomm monitor interface creation.
 VENDOR_INI_DIR="$AK_DIR/system/vendor/firmware/wlan/qca_cld"
 mkdir -p "$VENDOR_INI_DIR"
