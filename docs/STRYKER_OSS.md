@@ -24,6 +24,23 @@ With the Magisk/KernelSU module installed, the driver now auto-binds when the ad
 
 StrykerOSS uses a curated driver database. If the app does not have an entry for RTL8188FU (0bda:f179), it may still report "No driver in Android" even though the kernel driver is loaded. This is an application-side limitation that cannot be fixed by kernel changes alone. The app maintainers would need to add RTL8188FU to their driver database.
 
+## Where StrykerOSS looks
+
+StrykerOSS runs a chroot at `/data/local/stryker/release`. Inside that
+chroot it expects the usual Linux paths:
+
+- Drivers: `/lib/modules/<kernel-release>/extra/` (rtl8xxxu.ko, mac80211.ko)
+- Firmware: `/lib/firmware/rtlwifi/` (rtl8xxxu firmware, embedded in the
+  module but still copied for compatibility)
+
+The Android host kernel must also have the module available at
+`/system/lib/modules/<kernel-release>/extra/` (Magisk/KernelSU overlay) and
+the modprobe alias in `/system/etc/modprobe.d/rtl8xxxu.conf` so the driver
+auto-binds when the adapter is plugged in.
+
+`scripts/setup-stryker.sh` now copies drivers and firmware to both
+`/sdcard/Stryker` and the chroot's standard paths above.
+
 ## Verification
 
 After installing the kernel ZIP and plugging in the adapter:
