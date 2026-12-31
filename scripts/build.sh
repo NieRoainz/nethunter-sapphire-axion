@@ -92,7 +92,6 @@ done
 for required in \
   CONFIG_CAN CONFIG_CAN_RAW CONFIG_CAN_BCM CONFIG_CAN_DEV CONFIG_CAN_VCAN \
   CONFIG_CAN_GS_USB CONFIG_CAN_SLCAN CONFIG_CAN_KVASER_USB CONFIG_CAN_PEAK_USB CONFIG_CAN_UCAN \
-  CONFIG_RTL8XXXU \
   CONFIG_MEDIA_SUPPORT CONFIG_MEDIA_USB_SUPPORT CONFIG_MEDIA_SDR_SUPPORT CONFIG_MEDIA_DIGITAL_TV_SUPPORT \
   CONFIG_I2C CONFIG_I2C_MUX CONFIG_SPI CONFIG_VIDEO_DEV CONFIG_VIDEO_V4L2 \
   CONFIG_DVB_CORE CONFIG_DVB_USB_V2 CONFIG_DVB_RTL2832 \
@@ -103,6 +102,12 @@ for required in \
     exit 1
   }
 done
+
+# Ensure rtl8xxxu (RTL8188FU) is available as a module; olddefconfig may drop it.
+if ! grep -qE "^CONFIG_RTL8XXXU=(y|m)$" "$OUT_DIR/.config"; then
+  echo "[WARN] CONFIG_RTL8XXXU not set after olddefconfig; re-enabling as module."
+  ./scripts/config --file "$OUT_DIR/.config" --module CONFIG_RTL8XXXU || true
+fi
 echo "[INFO] Building Image and in-tree modules..."
 if ! make "${MAKE_FLAGS[@]}" Image modules 2>&1 | tee "$LOG"; then
   echo "[FAIL] build failed"; tail -120 "$LOG"; exit 1
