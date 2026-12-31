@@ -42,6 +42,8 @@ ACTUAL_AK3_COMMIT="$(git -C "$AK_DIR" rev-parse HEAD)"
 cp "$DIST_DIR/Image" "$AK_DIR/Image"
 cp "$WORK_DIR/config/anykernel.sh" "$AK_DIR/anykernel.sh"
 cp "$WORK_DIR/config/module.prop" "$AK_DIR/module.prop"
+cp "$WORK_DIR/config/service.sh" "$AK_DIR/service.sh"
+chmod 755 "$AK_DIR/service.sh"
 cp "$WORK_DIR/config/customize.sh" "$AK_DIR/customize.sh"
 cp "$WORK_DIR/config/ROLLBACK.txt" "$AK_DIR/ROLLBACK.txt"
 cp "$WORK_DIR/config/WIFI-MONITOR.txt" "$AK_DIR/WIFI-MONITOR.txt"
@@ -151,7 +153,7 @@ fi
 if grep -q '\.github' <<< "$ZIP_CONTENTS"; then
   echo "[FAIL] .github directory still present in ZIP"; exit 1
 fi
-for required in anykernel.sh Image module.prop customize.sh ROLLBACK.txt FIRMWARE-INFO.txt \
+for required in anykernel.sh Image module.prop customize.sh service.sh ROLLBACK.txt FIRMWARE-INFO.txt \
   WIFI-MONITOR.txt system/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini \
   META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script \
   tools/ak3-core.sh tools/magiskboot "system/lib/modules/$KREL/modules.dep" \

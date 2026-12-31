@@ -8,6 +8,7 @@ CASE_TD=""
 echo "[TEST] Static installer script checks"
 sh -n "$ROOT/config/customize.sh"
 sh -n "$ROOT/config/anykernel.sh"
+sh -n "$ROOT/config/service.sh"
 grep -q '^split_boot;' "$ROOT/config/anykernel.sh"
 grep -q '^flash_boot;' "$ROOT/config/anykernel.sh"
 if grep -q '^dump_boot;\|^write_boot;' "$ROOT/config/anykernel.sh"; then
