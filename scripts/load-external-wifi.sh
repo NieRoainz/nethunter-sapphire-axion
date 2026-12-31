@@ -51,6 +51,7 @@ find_module() {
     "/lib/modules/$krel/extra" \
     "/data/local/stryker/release/lib/modules/$krel/extra" \
     "/sdcard/Stryker/drivers" \
+    "/sdcard" \
     "."; do
     if [ -s "$dir/$name" ]; then
       printf '%s\n' "$dir/$name"
@@ -67,7 +68,8 @@ find_firmware() {
     /system/lib/firmware/rtlwifi/rtl8188fufw.bin \
     /vendor/firmware/rtlwifi/rtl8188fufw.bin \
     /data/local/stryker/release/lib/firmware/rtlwifi/rtl8188fufw.bin \
-    /sdcard/Stryker/firmware/rtlwifi/rtl8188fufw.bin; do
+    /sdcard/Stryker/firmware/rtlwifi/rtl8188fufw.bin \
+    /sdcard/Stryker/firmware/rtl8188fufw.bin ; do
     if [ -s "$path" ]; then
       printf '%s\n' "$path"
       return 0
@@ -117,7 +119,7 @@ if ! module_loaded mac80211; then
   fi
   echo "[INFO] Loading mac80211 from $mac_module"
   if ! insmod "$mac_module"; then
-    echo "[ERROR] Failed to load mac80211.ko." >&2
+    echo "[ERROR] Failed to load mac80211.ko. Check dmesg for details." >&2
     exit 1
   fi
 else
