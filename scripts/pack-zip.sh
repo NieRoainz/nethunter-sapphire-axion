@@ -141,8 +141,15 @@ ZIP_CONTENTS="$(unzip -Z1 "$WORK_DIR/$ZIP_NAME")"
 grep -Fxq "META-INF/com/google/android/updater-script" <<< "$ZIP_CONTENTS"
 unzip -p "$WORK_DIR/$ZIP_NAME" META-INF/com/google/android/updater-script | grep -Fxq "#FLASHAFTERUPDATEV2"
 unzip -p "$WORK_DIR/$ZIP_NAME" META-INF/com/google/android/updater-script | grep -Fxq "#MAGISK"
-if grep -Eq '^(\.github/|README\.md$|patch/|ramdisk/|modules/placeholder)' <<< "$ZIP_CONTENTS"; then
+if grep -Eq '^patch/|ramdisk/|modules/placeholder' <<< "$ZIP_CONTENTS"; then
   echo "[FAIL] ZIP contains obsolete AnyKernel3 template files"; exit 1
+fi
+# README.md and .github are already removed above, but keep a sanity check.
+if grep -q 'README' <<< "$ZIP_CONTENTS"; then
+  echo "[FAIL] README.md still present in ZIP"; exit 1
+fi
+if grep -q '\.github' <<< "$ZIP_CONTENTS"; then
+  echo "[FAIL] .github directory still present in ZIP"; exit 1
 fi
 for required in anykernel.sh Image module.prop customize.sh ROLLBACK.txt FIRMWARE-INFO.txt \
   WIFI-MONITOR.txt system/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini \
