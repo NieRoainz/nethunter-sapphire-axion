@@ -84,6 +84,23 @@ external adapters still need device hardware testing.
 - See `WIFI-MONITOR.txt` inside the ZIP and `HARDWARE_TEST.md` for commands,
   evidence and limits.
 
+## StrykerOSS integration
+
+StrykerOSS detects the RTL8188FU adapter when `rtl8xxxu.ko` is present in the
+host module tree (`/system/lib/modules/<kernel-release>/extra/`) with a
+matching `modules.alias` entry (`usb:v0BDApF179d*…rtl8xxxu`). The Magisk /
+KernelSU ZIP installs the module there, so ueventd auto-loads it on plug-in.
+Manual `insmod` works but does not guarantee detection.
+
+- `scripts/setup-stryker.sh` copies the module and firmware into the chroot
+  (`/data/local/stryker/release/…`) for StrykerOSS use.
+- `scripts/load-external-wifi.sh` loads the module, syncs firmware, and falls
+  back to the chroot module directory.
+- `docs/STRYKER_OSS.md` documents where StrykerOSS looks for drivers.
+- A dedicated workflow `build-stryker.yml` builds the kernel and verifies the
+  ZIP contains the StrykerOSS-required `modules.alias` entry and
+  `rtl8xxxu.ko`.
+
 ## Flashing warning
 
 Experimental build. Device flashing and recovery tests are still pending.
