@@ -29,6 +29,11 @@ To create a monitor interface (use the iw binary in the Stryker/Kali rootfs):
   iw dev mon0 set freq 2412
   ip link set mon0 up
 
+  # 2412 MHz above is only an example (2.4 GHz, channel 1). 5 GHz also works:
+  # iw dev mon0 set freq 5180   (or 5200, 5240, 5260, 5320, ...)
+  # The overlay keeps BandCapability=0 (both bands) and gDot11Mode=0 (auto),
+  # so monitor mode is not limited to 2.4 GHz.
+
 If iw can resolve the phy name, "iw phy phy0 interface add mon0 type monitor"
 also works. Inside a chroot without /sys, use phy#0.
 
@@ -80,6 +85,7 @@ Monitor mode and injection (example interface wlan1):
   iw dev wlan1 set type monitor
   ip link set wlan1 up
   iw dev wlan1 set freq 2412
+  # 2412 MHz is only an example (2.4 GHz). For 5 GHz use e.g. 5180, 5200, 5240.
 
   # Capture:
   tcpdump -i wlan1 -n
@@ -93,6 +99,7 @@ Some mac80211 drivers allow a monitor interface beside a managed interface:
   iw phy#1 interface add mon1 type monitor
   ip link set mon1 up
   iw dev mon1 set freq 2412
+  # 2412 MHz is only an example (2.4 GHz). For 5 GHz use e.g. 5180, 5200, 5240.
 
 If the adapter does not allow this, use standalone monitor mode as above.
 
