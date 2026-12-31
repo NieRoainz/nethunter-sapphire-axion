@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - fix/abi-and-anykernel-sapphire
+      - main
     paths-ignore:
       - '*.md'
       - 'SHA256SUMS'
