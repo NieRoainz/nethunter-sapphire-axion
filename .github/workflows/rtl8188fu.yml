@@ -1,0 +1,222 @@
+name: "Build RTL8188FTV Wi-Fi Driver"
+
+on:
+  workflow_dispatch:
+    inputs:
+      driver_commit:
+        description: "Driver source commit"
+        default: "e17efc7e23eb89bbf90f1c6b04bcb8512a35d571"
+        required: false
+
+jobs:
+  build-rtl8188fu:
+    name: Build RTL8188FTV Module
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      WORK_DIR: ${{ github.workspace }}
+      KERNEL_SRC: ${{ github.workspace }}/kernel_src
+      DRIVER_REPO: https://github.com/KareemAksh/android-gki-wifi-injection.git
+      DRIVER_COMMIT: ${{ github.event.inputs.driver_commit || 'e17efc7e23eb89bbf90f1c6b04bcb8512a35d571' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up ARM64 cross-compilation toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git curl zip unzip aria2 zstd make gcc bc libssl-dev \
+            libncurses-dev bison flex python3 device-tree-compiler libelf-dev kmod dwarves
+          echo "Toolchain dependencies installed"
+
+      - name: Clone exact kernel source
+        run: bash scripts/clone-source.sh
+
+      - name: Prepare driver source
+        run: bash scripts/build-rtl8188fu.sh
+
+      - name: Setup build environment and kernel headers
+        run: |
+          OUT_DIR="${WORK_DIR}/out/dist"
+          KERNEL_SRC="${{ github.workspace }}/kernel_src"
+          CLANG_DIR="${WORK_DIR}/prebuilts/clang/host/linux-x86/clang-06092026"
+          mkdir -p "$OUT_DIR"
+          mkdir -p "$(dirname "$CLANG_DIR")"
+          if [ ! -d "$CLANG_DIR" ]; then
+            CLANG_VER="06092026"
+            CLANG_URL="https://github.com/Neutron-Toolchains/clang-build-catalogue/releases/download/${CLANG_VER}/neutron-clang-${CLANG_VER}.tar.zst"
+            aria2c -x16 -s16 -d /tmp -o clang.tar.zst "$CLANG_URL"
+            zstd -d /tmp/clang.tar.zst --stdout | tar -xf - -C "$(dirname "$CLANG_DIR")"
+            rm -f /tmp/clang.tar.zst
+          fi
+          export PATH="$CLANG_DIR/bin:$PATH"
+          echo "[OK] Toolchain ready: $CLANG_DIR"
+
+      - name: Prepare kernel config and build headers
+        run: |
+          KERNEL_SRC="${{ github.workspace }}/kernel_src"
+          OUT_DIR="${WORK_DIR}/out/dist"
+          mkdir -p "$OUT_DIR"
+          cd "$KERNEL_SRC"
+          if [ -f "${{ github.workspace }}/device/config.gz" ]; then
+            zcat "${{ github.workspace }}/device/config.gz" > "$OUT_DIR/.config"
+            echo "[INFO] Seeded config from captured target-device"
+          else
+            make "$OUT_DIR/.config" defconfig 2>/dev/null || echo "[WARN] Using minimal config"
+          fi
+          for required in CONFIG_MODULES CONFIG_MODVERSIONS; do
+            grep -q "^$required=y$" "$OUT_DIR/.config" || echo "[WARN] $required not enabled"
+          done
+          make -s "$OUT_DIR/.config" kernelrelease > "$OUT_DIR/.kernelrelease"
+          KREL="$(cat "$OUT_DIR/.kernelrelease")"
+          echo "KERNEL_RELEASE=$KREL" >> "$GITHUB_ENV"
+          echo "[OK] Kernel release: $KREL"
+
+      - name: Build RTL8188FTV kernel module
+        run: |
+          KERNEL_SRC="${{ github.workspace }}/kernel_src"
+          OUT_DIR="${WORK_DIR}/out/dist"
+          SRC_ROOT="${WORK_DIR}/driver_src"
+          DRIVER_DIR="$SRC_ROOT/driver"
+          CLANG_DIR="${WORK_DIR}/prebuilts/clang/host/linux-x86/clang-06092026"
+          export PATH="$CLANG_DIR/bin:$PATH"
+          export KBUILD_BUILD_USER="nethunter"
+          export KBUILD_BUILD_HOST="github"
+          export ARCH=arm64
+          export SUBARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          make -C "$KERNEL_SRC" \
+            O="$OUT_DIR" \
+            ARCH=arm64 \
+            SUBARCH=arm64 \
+            LLVM=1 \
+            LLVM_IAS=1 \
+            CC=clang \
+            modules M="$DRIVER_DIR" 2>&1 | tee "$WORK_DIR/build-rtl8188fu.log"
+          if [ ${PIPESTATUS[0]} -ne 0 ]; then
+            echo "[FAIL] Module build failed"; exit 1
+          fi
+          echo "[OK] Module build succeeded"
+
+      - name: Install module and verify ABI
+        run: |
+          KERNEL_SRC="${{ github.workspace }}/kernel_src"
+          OUT_DIR="${WORK_DIR}/out/dist"
+          SRC_ROOT="${WORK_DIR}/driver_src"
+          DRIVER_DIR="$SRC_ROOT/driver"
+          CLANG_DIR="${WORK_DIR}/prebuilts/clang/host/linux-x86/clang-06092026"
+          MODULES_OUT="${WORK_DIR}/out/modules"
+          rm -rf "$MODULES_OUT"
+          mkdir -p "$MODULES_OUT"
+          make -C "$KERNEL_SRC" \
+            O="$OUT_DIR" \
+            ARCH=arm64 \
+            SUBARCH=arm64 \
+            LLVM=1 \
+            LLVM_IAS=1 \
+            INSTALL_MOD_PATH="$MODULES_OUT" \
+            INSTALL_MOD_DIR=extra \
+            modules_install
+          KREL="$(make -s -C "$KERNEL_SRC" O="$OUT_DIR" ARCH=arm64 LLVM=1 kernelrelease)"
+          MODULE="${MODULES_OUT}/lib/modules/$KREL/extra/rtl8xxxu.ko"
+          if [ ! -s "$MODULE" ]; then
+            echo "[FAIL] rtl8xxxu.ko not installed"; exit 1
+          fi
+          VERMAGIC="$(modinfo -F vermagic "$MODULE")"
+          case "$VERMAGIC" in
+            *"$KREL"*) echo "[OK] Module vermagic matches $KREL" ;;
+            *) echo "[FAIL] vermagic mismatch: $VERMAGIC (expected $KREL)"; exit 1 ;;
+          esac
+          strings "$MODULE" | grep -q 'rtl8188f' || { echo "[FAIL] Firmware not embedded"; exit 1; }
+          echo "[OK] Firmware embedded in module"
+          strings "$MODULE" | grep -q '0bda:f179' || { echo "[FAIL] USB device ID 0bda:f179 not found"; exit 1; }
+          echo "[OK] USB device ID 0bda:f179 found in module"
+          echo "MODULE_PATH=$MODULE" >> "$GITHUB_ENV"
+          echo "KREL=$KREL" >> "$GITHUB_ENV"
+          echo "[OK] Module installed and verified"
+
+      - name: Create compatibility report
+        run: bash scripts/generate-compat-report.sh
+
+      - name: Copy firmware file
+        run: |
+          SRC_ROOT="${WORK_DIR}/driver_src"
+          # Check for firmware from driver source
+          if [ -f "$SRC_ROOT/driver/rtl8188fufw.bin" ]; then
+            mkdir -p "$WORK_DIR/firmware"
+            cp "$SRC_ROOT/driver/rtl8188fufw.bin" "$WORK_DIR/firmware/rtl8188fufw.bin"
+            echo "[OK] Firmware copied from driver source"
+          else
+            # Check for firmware from Nethunter ZIP
+            if [ -f "/storage/emulated/0/Wireless_Firmware_for_Nethunter.zip" ]; then
+              unzip -o /storage/emulated/0/Wireless_Firmware_for_Nethunter.zip -d $WORK_DIR/firmware 'system/etc/firmware/rtlwifi/rtl8188fufw.bin' 2>/dev/null
+              if [ -f "$WORK_DIR/firmware/rtl8188fufw.bin" ]; then
+                echo "[OK] Firmware copied from Nethunter ZIP"
+              else
+                echo "[INFO] No separate firmware; firmware embedded in .ko module"
+              fi
+            else
+              echo "[INFO] No separate firmware; firmware embedded in .ko module"
+            fi
+          fi
+          fi
+
+      - name: Prepare artifact files
+        run: |
+          cp "$WORK_DIR/scripts/install-rtl8188fu.sh" "$WORK_DIR/install.sh"
+          cp "$WORK_DIR/scripts/uninstall-rtl8188fu.sh" "$WORK_DIR/uninstall.sh"
+          chmod +x "$WORK_DIR/install.sh" "$WORK_DIR/uninstall.sh"
+          echo "[OK] Artifact files prepared"
+
+      - name: Create build-info.txt
+        run: bash scripts/generate-build-info.sh
+
+      - name: Create SHA256SUMS
+        run: |
+          cd "$WORK_DIR"
+          sha256sum rtl8188fu.ko firmware/rtl8188fufw.bin install.sh uninstall.sh compatibility.txt build-info.txt > out/SHA256SUMS 2>/dev/null || {
+            sha256sum rtl8188fu.ko install.sh uninstall.sh compatibility.txt build-info.txt > out/SHA256SUMS
+          }
+          echo "[OK] SHA256SUMS created"
+          cat out/SHA256SUMS
+
+      - name: Package ZIP artifact
+        run: |
+          WORK_DIR="${{ github.workspace }}"
+          OUTPUT_DIR="${WORK_DIR}/out"
+          mkdir -p "$OUTPUT_DIR/rtl8188fu-sapphire"
+          cp "$MODULE_PATH" "$OUTPUT_DIR/rtl8188fu-sapphire/rtl8188fu.ko"
+          if [ -d "$WORK_DIR/firmware" ]; then
+            mkdir -p "$OUTPUT_DIR/rtl8188fu-sapphire/firmware"
+            cp "$WORK_DIR/firmware/"* "$OUTPUT_DIR/rtl8188fu-sapphire/firmware/"
+          fi
+          cp "$WORK_DIR/install.sh" "$OUTPUT_DIR/rtl8188fu-sapphire/install.sh"
+          cp "$WORK_DIR/uninstall.sh" "$OUTPUT_DIR/rtl8188fu-sapphire/uninstall.sh"
+          cp "$WORK_DIR/compatibility.txt" "$OUTPUT_DIR/rtl8188fu-sapphire/compatibility.txt"
+          cp "$WORK_DIR/build-info.txt" "$OUTPUT_DIR/rtl8188fu-sapphire/build-info.txt"
+          cd "$OUTPUT_DIR/rtl8188fu-sapphire"
+          sha256sum rtl8188fu.ko install.sh uninstall.sh compatibility.txt build-info.txt > SHA256SUMS
+          cd "$OUTPUT_DIR"
+          ZIP_NAME="rtl8188fu-sapphire.zip"
+          zip -qr9 "$WORK_DIR/$ZIP_NAME" rtl8188fu-sapphire/
+          echo "[OK] ZIP artifact created: $ZIP_NAME"
+          ZIP_SHA256="$(sha256sum "$WORK_DIR/$ZIP_NAME" | awk '{print $1}')"
+          echo "ZIP_SHA256=$ZIP_SHA256" >> "$GITHUB_ENV"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtl8188fu-sapphire
+          path: |
+            ${{ github.workspace }}/out/rtl8188fu-sapphire.zip
+            ${{ github.workspace }}/out/rtl8188fu-sapphire/SHA256SUMS
+            ${{ github.workspace }}/out/rtl8188fu-sapphire/rtl8188fu.ko
+            ${{ github.workspace }}/out/rtl8188fu-sapphire/install.sh
+            ${{ github.workspace }}/out/rtl8188fu-sapphire/uninstall.sh
+            ${{ github.workspace }}/out/rtl8188fu-sapphire/compatibility.txt
+            ${{ github.workspace }}/out/rtl8188fu-sapphire/build-info.txt
+          if-no-files-found: error
+          retention-days: 7
