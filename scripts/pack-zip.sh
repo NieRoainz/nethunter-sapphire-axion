@@ -102,6 +102,11 @@ rm -rf "$AK_DIR/modules"
 mkdir -p "$AK_MODULES"
 cp -a "$STAGE/." "$AK_MODULES/"
 # Stage the RTL8188FU firmware without touching Qualcomm firmware.
+# Ensure the firmware blob exists (copy from repo if not already staged).
+if [ ! -s "$WORK_DIR/firmware/rtl8188fufw.bin" ] && [ -s "$WORK_DIR/../firmware/rtl8188fufw.bin" ]; then
+  mkdir -p "$WORK_DIR/firmware"
+  cp "$WORK_DIR/../firmware/rtl8188fufw.bin" "$WORK_DIR/firmware/rtl8188fufw.bin"
+fi
 for fw_stage in "$AK_DIR/system/etc/firmware/rtlwifi" "$AK_DIR/modules/system/etc/firmware/rtlwifi"; do
   mkdir -p "$fw_stage"
   cp "$WORK_DIR/firmware/rtl8188fufw.bin" "$fw_stage/rtl8188fufw.bin"
