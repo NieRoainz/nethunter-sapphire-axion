@@ -118,3 +118,25 @@ and RTL8188FTV (USB ID 0bda:f179). Tell the builder the exact adapter chipset
 - Internal injection is not available through the signed Qualcomm driver and
   firmware. Only the external adapter supports injection.
 - Do not use injection on networks you do not own or have permission to test.
+
+
+4. Automatic driver loading on USB plug-in
+-----------------------------------------
+
+The ZIP now includes a modprobe config at:
+
+  system/etc/modprobe.d/rtl8xxxu.conf
+
+This maps USB ID 0bda:f179 to rtl8xxxu so the driver auto-binds when the
+adapter is plugged in (Magisk/KernelSU module install). Firmware is embedded
+in rtl8xxxu.ko; no separate firmware file is needed.
+
+For manual loading (recovery flash or chroot), use:
+
+  scripts/load-external-wifi.sh
+
+or:
+
+  MODROOT=/system/lib/modules/5.15.223-g9860b31beb0b
+  insmod $MODROOT/kernel/net/mac80211/mac80211.ko
+  insmod $MODROOT/extra/rtl8xxxu.ko

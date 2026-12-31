@@ -52,6 +52,11 @@ cp "$WORK_DIR/config/WCNSS_qcom_cfg.ini" "$VENDOR_INI_DIR/WCNSS_qcom_cfg.ini"
 grep -q '^monitor_mode_concurrency=1$' "$VENDOR_INI_DIR/WCNSS_qcom_cfg.ini" || {
   echo "[FAIL] internal monitor config missing monitor_mode_concurrency=1"; exit 1
 }
+# Modprobe config: auto-load rtl8xxxu on USB plug-in (0bda:f179).
+MODPROBE_DIR="$AK_DIR/system/etc/modprobe.d"
+mkdir -p "$MODPROBE_DIR"
+cp "$WORK_DIR/config/modprobe.d/rtl8xxxu.conf" "$MODPROBE_DIR/rtl8xxxu.conf"
+[ -s "$MODPROBE_DIR/rtl8xxxu.conf" ] || { echo "[FAIL] modprobe config missing"; exit 1; }
 sh -n "$AK_DIR/customize.sh"
 grep -Fxq "id=nethunter_roains_kernel" "$AK_DIR/module.prop"
 
