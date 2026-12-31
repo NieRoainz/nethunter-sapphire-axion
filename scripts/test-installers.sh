@@ -16,7 +16,7 @@ fi
 grep -q '^BLOCK=boot;' "$ROOT/config/anykernel.sh"
 grep -q '^IS_SLOT_DEVICE=1;' "$ROOT/config/anykernel.sh"
 grep -q '^do.devicecheck=1' "$ROOT/config/anykernel.sh"
-grep -q '^do.modules=0' "$ROOT/config/anykernel.sh"
+grep -q '^do.modules=1' "$ROOT/config/anykernel.sh"
 grep -Fxq 'id=nethunter_roains_kernel' "$ROOT/config/module.prop"
 grep -q '^name=Nethunter-Roains-Kernel$' "$ROOT/config/module.prop"
 grep -q '^version=5.15.223-g9860b31beb0b$' "$ROOT/config/module.prop"
