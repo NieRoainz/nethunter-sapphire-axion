@@ -67,7 +67,7 @@ grep -Fxq "#MAGISK" "$AK_DIR/META-INF/com/google/android/updater-script"
 
 # Remove obsolete/unrelated AnyKernel3 repository files from the payload.
 rm -rf "$AK_DIR/.git" "$AK_DIR/.github" "$AK_DIR/README.md"
-rm -f "$AK_DIR/patch/placeholder" "$AK_DIR/ramdisk/placeholder" "$AK_DIR/modules/system/lib/modules/placeholder"
+rm -rf "$AK_DIR/patch" "$AK_DIR/ramdisk" "$AK_DIR/modules/system/lib/modules"
 
 # Stage runtime modules and module metadata.
 STAGE="$AK_DIR/system/lib/modules/$KREL"
@@ -141,7 +141,7 @@ ZIP_CONTENTS="$(unzip -Z1 "$WORK_DIR/$ZIP_NAME")"
 grep -Fxq "META-INF/com/google/android/updater-script" <<< "$ZIP_CONTENTS"
 unzip -p "$WORK_DIR/$ZIP_NAME" META-INF/com/google/android/updater-script | grep -Fxq "#FLASHAFTERUPDATEV2"
 unzip -p "$WORK_DIR/$ZIP_NAME" META-INF/com/google/android/updater-script | grep -Fxq "#MAGISK"
-if grep -Eq '^patch/|ramdisk/|modules/placeholder' <<< "$ZIP_CONTENTS"; then
+if grep -Eq '^(\.github/|README\.md$|patch/|ramdisk/|modules/placeholder)' <<< "$ZIP_CONTENTS"; then
   echo "[FAIL] ZIP contains obsolete AnyKernel3 template files"; exit 1
 fi
 # README.md and .github are already removed above, but keep a sanity check.
