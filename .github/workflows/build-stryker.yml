@@ -1,0 +1,84 @@
+name: "Build Nethunter-Roains-Kernel (sapphire) - StrykerOSS compatible"
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '*.md'
+      - 'SHA256SUMS'
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  build:
+    name: Build and ABI audit
+    runs-on: ubuntu-latest
+    env:
+      WORK_DIR: ${{ github.workspace }}
+      KERNEL_SRC: ${{ github.workspace }}/kernel_src
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git curl zip unzip aria2 zstd make gcc bc libssl-dev \
+            libncurses-dev bison flex python3 device-tree-compiler libelf-dev kmod dwarves
+
+      - name: Validate installer scripts and metadata
+        run: bash scripts/test-installers.sh
+
+      - name: Clone pinned kernel source
+        run: bash scripts/clone-source.sh
+
+      - name: Apply NetHunter patches
+        run: bash scripts/apply-nethunter-patches.sh
+
+      - name: Setup toolchain
+        run: bash scripts/setup-toolchain.sh
+
+      - name: Build kernel and modules
+        env:
+          CLANG_DIR: ${{ github.workspace }}/prebuilts/clang/host/linux-x86/clang-06092026
+        run: bash scripts/build.sh
+
+      - name: Verify build ABI and vendor module compatibility
+        run: bash scripts/verify-abi.sh
+
+      - name: Package flashable kernel ZIP
+        run: bash scripts/pack-zip.sh
+
+      - name: Verify StrykerOSS compatibility
+        run: |
+          ZIP="${{ github.workspace }}/Nethunter-Roains-Kernel.zip"
+          unzip -p "$ZIP" system/lib/modules/*/modules.alias | grep -q 'usb:v0BDApF179d.*rtl8xxxu' || { echo "[FAIL] StrykerOSS: modules.alias missing RTL8188FU alias"; exit 1; }
+          unzip -Z1 "$ZIP" | grep -q 'system/lib/modules/.*/extra/rtl8xxxu.ko' || { echo "[FAIL] StrykerOSS: rtl8xxxu.ko missing from module tree"; exit 1; }
+          echo "[OK] StrykerOSS compatibility verified"
+
+      - name: Validate ZIP structure, inventory and size
+        run: bash scripts/validate-package.sh
+
+      - name: Upload build, ABI report and flashable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nethunter-Roains-Kernel
+          path: |
+            ${{ github.workspace }}/Nethunter-Roains-Kernel.zip
+            ${{ github.workspace }}/out/SHA256SUMS
+            ${{ github.workspace }}/out/dist/Image
+            ${{ github.workspace }}/out/dist/Module.symvers
+            ${{ github.workspace }}/out/abi-report.md
+            ${{ github.workspace }}/out/build.log
+            ${{ github.workspace }}/out/package-report.md
+            ${{ github.workspace }}/out/MODULE_INVENTORY.md
+            ${{ github.workspace }}/out/FIRMWARE_INVENTORY.md
+          if-no-files-found: error
+          retention-days: 14
