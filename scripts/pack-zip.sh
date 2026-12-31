@@ -68,11 +68,12 @@ grep -Fxq "#MAGISK" "$AK_DIR/META-INF/com/google/android/updater-script"
 # Remove obsolete/unrelated AnyKernel3 repository files from the payload.
 rm -rf "$AK_DIR/.git" "$AK_DIR/.github" "$AK_DIR/README.md"
 rm -f "$AK_DIR/patch/placeholder" "$AK_DIR/ramdisk/placeholder" "$AK_DIR/modules/system/lib/modules/placeholder"
-rmdir -p "$AK_DIR/patch" "$AK_DIR/ramdisk" "$AK_DIR/modules/system/lib/modules" 2>/dev/null || true
 
 # Stage runtime modules and module metadata.
 STAGE="$AK_DIR/system/lib/modules/$KREL"
 mkdir -p "$STAGE"
+AK_MODULES="$AK_DIR/modules/system/lib/modules/$KREL"
+mkdir -p "$AK_MODULES"
 while IFS= read -r -d '' file; do
   rel="${file#"$MODROOT"/}"
   mkdir -p "$STAGE/$(dirname "$rel")"
@@ -94,6 +95,19 @@ fi
 # Also include RTL8188FTV module at ZIP root for /sdcard access
 cp "$STAGE/extra/rtl8xxxu.ko" "$AK_DIR/rtl8188fu.ko"
 [ -s "$STAGE/kernel/net/wireless/cfg80211.ko" ] || { echo "[FAIL] cfg80211.ko missing from payload"; exit 1; }
+[ -s "$STAGE/kernel/net/mac80211/mac80211.ko" ] || { echo "[FAIL] mac80211.ko missing from payload"; exit 1; }
+
+# Stage the same module tree under modules/ so AnyKernel3 do_modules can install it.
+rm -rf "$AK_DIR/modules"
+mkdir -p "$AK_MODULES"
+cp -a "$STAGE/." "$AK_MODULES/"
+# Stage the RTL8188FU firmware without touching Qualcomm firmware.
+for fw_stage in "$AK_DIR/system/etc/firmware/rtlwifi" "$AK_DIR/modules/system/etc/firmware/rtlwifi"; do
+  mkdir -p "$fw_stage"
+  cp "$WORK_DIR/firmware/rtl8188fufw.bin" "$fw_stage/rtl8188fufw.bin"
+done
+[ -s "$AK_DIR/system/etc/firmware/rtlwifi/rtl8188fufw.bin" ] || { echo "[FAIL] firmware staging failed"; exit 1; }
+[ -s "$AK_MODULES/extra/rtl8xxxu.ko" ] || { echo "[FAIL] AK3 module staging failed"; exit 1; }
 
 {
   echo "Kernel: Nethunter-Roains-Kernel"
@@ -122,14 +136,18 @@ ZIP_CONTENTS="$(unzip -Z1 "$WORK_DIR/$ZIP_NAME")"
 grep -Fxq "META-INF/com/google/android/updater-script" <<< "$ZIP_CONTENTS"
 unzip -p "$WORK_DIR/$ZIP_NAME" META-INF/com/google/android/updater-script | grep -Fxq "#FLASHAFTERUPDATEV2"
 unzip -p "$WORK_DIR/$ZIP_NAME" META-INF/com/google/android/updater-script | grep -Fxq "#MAGISK"
-if grep -Eq '^(\.github/|README\.md$|patch/|ramdisk/|modules/)' <<< "$ZIP_CONTENTS"; then
+if grep -Eq '^(\.github/|README\.md$|patch/|ramdisk/|modules/placeholder)' <<< "$ZIP_CONTENTS"; then
   echo "[FAIL] ZIP contains obsolete AnyKernel3 template files"; exit 1
 fi
 for required in anykernel.sh Image module.prop customize.sh ROLLBACK.txt FIRMWARE-INFO.txt \
   WIFI-MONITOR.txt system/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini \
   META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script \
   tools/ak3-core.sh tools/magiskboot "system/lib/modules/$KREL/modules.dep" \
-  "system/lib/modules/$KREL/extra/rtl8xxxu.ko" "system/lib/modules/$KREL/kernel/net/wireless/cfg80211.ko"; do
+  "system/lib/modules/$KREL/extra/rtl8xxxu.ko" "system/lib/modules/$KREL/kernel/net/wireless/cfg80211.ko" \
+  "system/lib/modules/$KREL/kernel/net/mac80211/mac80211.ko" \
+  "system/etc/firmware/rtlwifi/rtl8188fufw.bin" \
+  "modules/system/lib/modules/$KREL/extra/rtl8xxxu.ko" \
+  "modules/system/lib/modules/$KREL/modules.dep"; do
   grep -Fxq "$required" <<< "$ZIP_CONTENTS" || {
     echo "[FAIL] ZIP missing required installer payload: $required"; exit 1
   }

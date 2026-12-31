@@ -53,11 +53,42 @@ jobs:
       - name: Verify build ABI and vendor module compatibility
         run: bash scripts/verify-abi.sh
 
+      - name: Verify external wireless module integration
+        run: |
+          KREL="$(make -s -C "$KERNEL_SRC" O="$WORK_DIR/out/dist" ARCH=arm64 LLVM=1 kernelrelease)"
+          MODROOT="$WORK_DIR/out/modules"
+          for mod in cfg80211.ko mac80211.ko rtl8xxxu.ko; do
+            find "$MODROOT" -type f -name "$mod" | grep -q . || { echo "[FAIL] Required wireless module missing: $mod"; exit 1; }
+          done
+          RTL="$MODROOT/lib/modules/$KREL/extra/rtl8xxxu.ko"
+          [ -s "$RTL" ] || { echo "[FAIL] rtl8xxxu.ko missing from extra/"; exit 1; }
+          VERMAGIC="$(modinfo -F vermagic "$RTL")"
+          case "$VERMAGIC" in
+            *"$KREL"*) echo "[OK] rtl8xxxu vermagic: $VERMAGIC" ;;
+            *) echo "[FAIL] rtl8xxxu vermagic mismatch: $VERMAGIC"; exit 1 ;;
+          esac
+          modinfo -F alias "$RTL" | grep -qi 'usb:v0BDApF179' || { echo "[FAIL] USB alias 0bda:f179 missing from rtl8xxxu.ko"; exit 1; }
+          modprobe --dump-modversions "$RTL" | grep -Eq 'ieee80211_(register_hw|alloc_hw_nm|unregister_hw|rx_irqsafe)' || { echo "[FAIL] mac80211 dependency symbols missing from rtl8xxxu.ko"; exit 1; }
+          [ -s "$WORK_DIR/firmware/rtl8188fufw.bin" ] || { echo "[FAIL] RTL8188FU firmware missing"; exit 1; }
+          grep -q 'ieee80211_register_hw' "$WORK_DIR/third_party/android-gki-wifi-injection/driver/rtl8xxxu_core.c" || { echo "[FAIL] mac80211 registration path not found in driver source"; exit 1; }
+          echo "[OK] External wireless module integration verified"
+
       - name: Package flashable kernel ZIP
         run: bash scripts/pack-zip.sh
 
       - name: Validate ZIP structure, inventory and size
         run: bash scripts/validate-package.sh
+
+      - name: Verify packaged wireless integration
+        run: |
+          ZIP="$WORK_DIR/Nethunter-Roains-Kernel.zip"
+          KREL="$(make -s -C "$KERNEL_SRC" O="$WORK_DIR/out/dist" ARCH=arm64 LLVM=1 kernelrelease)"
+          unzip -Z1 "$ZIP" | grep -Fxq "system/lib/modules/$KREL/extra/rtl8xxxu.ko" || { echo "[FAIL] rtl8xxxu.ko not packaged"; exit 1; }
+          unzip -Z1 "$ZIP" | grep -Fxq "system/lib/modules/$KREL/kernel/net/mac80211/mac80211.ko" || { echo "[FAIL] mac80211.ko not packaged"; exit 1; }
+          unzip -p "$ZIP" "system/lib/modules/$KREL/modules.alias" | grep -qi 'usb:v0BDApF179' || { echo "[FAIL] packaged modules.alias missing RTL8188FU alias"; exit 1; }
+          unzip -Z1 "$ZIP" | grep -Fxq "system/etc/firmware/rtlwifi/rtl8188fufw.bin" || { echo "[FAIL] firmware not packaged"; exit 1; }
+          unzip -Z1 "$ZIP" | grep -Fxq "modules/system/lib/modules/$KREL/extra/rtl8xxxu.ko" || { echo "[FAIL] AnyKernel3 module tree missing rtl8xxxu.ko"; exit 1; }
+          echo "[OK] Packaged wireless integration verified"
 
       - name: Upload build, ABI report and flashable ZIP
         uses: actions/upload-artifact@v4

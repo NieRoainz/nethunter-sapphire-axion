@@ -92,6 +92,7 @@ done
 for required in \
   CONFIG_CAN CONFIG_CAN_RAW CONFIG_CAN_BCM CONFIG_CAN_DEV CONFIG_CAN_VCAN \
   CONFIG_CAN_GS_USB CONFIG_CAN_SLCAN CONFIG_CAN_KVASER_USB CONFIG_CAN_PEAK_USB CONFIG_CAN_UCAN \
+  CONFIG_RTL8XXXU \
   CONFIG_MEDIA_SUPPORT CONFIG_MEDIA_USB_SUPPORT CONFIG_MEDIA_SDR_SUPPORT CONFIG_MEDIA_DIGITAL_TV_SUPPORT \
   CONFIG_I2C CONFIG_I2C_MUX CONFIG_SPI CONFIG_VIDEO_DEV CONFIG_VIDEO_V4L2 \
   CONFIG_DVB_CORE CONFIG_DVB_USB_V2 CONFIG_DVB_RTL2832 \
@@ -118,6 +119,9 @@ MODULES_OUT="${WORK_DIR}/out/modules"
 rm -rf "$MODULES_OUT"
 mkdir -p "$MODULES_OUT"
 make "${MAKE_FLAGS[@]}" INSTALL_MOD_PATH="$MODULES_OUT" INSTALL_MOD_STRIP=1 modules_install
+# The final external RTL8188FU module is the patched pinned build. Remove the
+# unpatched in-tree rtl8xxxu.ko so it cannot duplicate or shadow that module.
+find "$MODULES_OUT/lib/modules" -type f -name 'rtl8xxxu.ko' -delete
 KREL="$(make -s "${MAKE_FLAGS[@]}" kernelrelease)"
 [ -d "$MODULES_OUT/lib/modules/$KREL" ] || {
   echo "[FAIL] modules_install did not create lib/modules/$KREL"; exit 1;
